@@ -1,15 +1,38 @@
 <div class="titulo">
-  <h2>Vendas do dia</h2>
-  <button type="button" (click)="carregar()" [disabled]="carregando()">Atualizar</button>
+  <h2>
+    @if (data()) {
+      Vendas de {{ data() + 'T00:00' | date: 'dd/MM/yyyy' }}
+    } @else {
+      Vendas do caixa aberto
+    }
+  </h2>
+
+  <!-- Filtro por dia: vazio mostra o caixa aberto; com data, mostra todas as vendas daquele dia -->
+  <div class="filtro">
+    <button type="button" (click)="andarDias(-1)" [disabled]="carregando()" title="Dia anterior">‹</button>
+    <input type="date" aria-label="Escolher dia" [value]="data()" [max]="hoje"
+           (change)="escolherDia($any($event.target).value)" />
+    <button type="button" (click)="andarDias(1)" [disabled]="carregando() || !data() || data() >= hoje"
+            title="Próximo dia">›</button>
+    @if (data()) {
+      <button type="button" (click)="escolherDia('')" [disabled]="carregando()">Caixa aberto</button>
+    }
+    <button type="button" (click)="carregar()" [disabled]="carregando()">Atualizar</button>
+  </div>
 </div>
 
 @if (carregando()) {
   <p>Carregando...</p>
 } @else if (erro()) {
   <p class="erro">{{ erro() }}</p>
-  <a routerLink="/caixa" class="botao-principal botao-link">Ir para o caixa</a>
+  @if (!data()) {
+    <p>Escolha um dia acima para ver as vendas de caixas anteriores.</p>
+    <a routerLink="/caixa" class="botao-principal botao-link">Ir para o caixa</a>
+  }
 } @else if (!vendas().length) {
-  <p class="cartao">Nenhuma venda realizada neste caixa ainda.</p>
+  <p class="cartao">
+    {{ data() ? 'Nenhuma venda neste dia.' : 'Nenhuma venda realizada neste caixa ainda.' }}
+  </p>
 } @else {
   <div class="resumo">
     <div class="cartao bloco total">

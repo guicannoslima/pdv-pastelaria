@@ -62,6 +62,36 @@ class ApiTests(APITestCase):
         self.assertEqual(Decimal(resp.data['diferenca']), Decimal('2.00'))
         self.assertIsNone(self.client.get('/api/caixa/').data['sessao_aberta'])
 
+    def test_vendas_de_um_dia_qualquer(self):
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+
+        from vendas.models import CaixaSessao
+
+        brasilia = ZoneInfo('America/Sao_Paulo')
+        # Caixa já fechado, de outro dia
+        sessao = CaixaSessao.objects.create(usuario=self.user, valor_abertura=0, status='fechado')
+
+        def venda_em(quando, valor, status='finalizada'):
+            venda = Venda.objects.create(caixa_sessao=sessao, forma_pagamento='pix', valor_total=valor, status=status)
+            Venda.objects.filter(pk=venda.pk).update(data_hora=quando)  # data_hora é automática; trocamos depois
+
+        dia = datetime(2026, 11, 3, tzinfo=brasilia)
+        venda_em(dia + timedelta(hours=10), '10.00')
+        venda_em(dia + timedelta(hours=22, minutes=30), '5.00')   # 22h30 em Brasília = dia seguinte em UTC
+        venda_em(dia + timedelta(hours=11), '99.00', status='cancelada')
+        venda_em(dia + timedelta(days=1, hours=9), '7.00')        # outro dia
+
+        resp = self.client.get('/api/vendas/do-dia/', {'data': '2026-11-03'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(resp.data['vendas']), 2)
+        self.assertEqual(Decimal(resp.data['total']), Decimal('15.00'))
+
+        # Funciona mesmo sem caixa aberto
+        self.assertEqual(len(self.client.get('/api/vendas/do-dia/', {'data': '2026-11-04'}).data['vendas']), 1)
+        self.assertEqual(self.client.get('/api/vendas/do-dia/', {'data': '03/11/2026'}).status_code, 400)
+        self.assertEqual(self.client.get('/api/vendas/do-dia/').status_code, 400)  # sem data e sem caixa
+
     def test_venda_com_e_sem_cliente(self):
         from clientes.models import Cliente
         maria = Cliente.objects.create(nome='Maria')

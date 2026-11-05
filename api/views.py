@@ -8,6 +8,7 @@ e devolvemos a resposta em JSON.
 from django.contrib.auth import authenticate
 from django.db import transaction
 from django.db.models import Q
+from django.utils.dateparse import parse_date
 from rest_framework import generics, status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes
@@ -166,11 +167,29 @@ def criar_venda(request):
 
 @api_view(['GET'])
 def vendas_do_dia(request):
-    """Vendas finalizadas da sessão de caixa aberta, com o total."""
-    sessao = _sessao_aberta()
-    if sessao is None:
-        return Response({'erro': 'Não há caixa aberto.'}, status=status.HTTP_400_BAD_REQUEST)
+    """
+    Vendas finalizadas, com o total.
 
-    vendas = sessao.vendas.filter(status='finalizada').order_by('-data_hora')
+    Sem parâmetro: vendas do caixa aberto.
+    Com ?data=2026-11-03: todas as vendas daquele dia (horário de Brasília),
+    de qualquer caixa — serve para consultar dias anteriores.
+    """
+    texto_data = request.query_params.get('data')
+    if texto_data:
+        try:
+            data = parse_date(texto_data) if len(texto_data) == 10 else None
+        except ValueError:  # formato certo, mas data impossível (ex.: 2026-02-30)
+            data = None
+        if data is None:
+            return Response({'erro': 'Data inválida. Use o formato AAAA-MM-DD.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        vendas = Venda.objects.filter(status='finalizada', data_hora__date=data)
+    else:
+        sessao = _sessao_aberta()
+        if sessao is None:
+            return Response({'erro': 'Não há caixa aberto.'}, status=status.HTTP_400_BAD_REQUEST)
+        vendas = sessao.vendas.filter(status='finalizada')
+
+    vendas = vendas.order_by('-data_hora').select_related('cliente').prefetch_related('itens__produto')
     total = sum((venda.valor_total for venda in vendas), 0)
     return Response({'vendas': VendaSerializer(vendas, many=True).data, 'total': total})

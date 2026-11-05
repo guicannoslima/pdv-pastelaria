@@ -30,8 +30,13 @@ export class Pdv {
     return this.http.post<ResultadoFechamento>('/api/caixa/fechar/', { valor_informado: valorInformado });
   }
 
-  vendasDoDia(): Observable<VendasDoDia> {
-    return this.http.get<VendasDoDia>('/api/vendas/do-dia/');
+  /**
+   * Sem data: vendas do caixa aberto.
+   * Com data ('2026-11-03'): todas as vendas daquele dia, mesmo de caixas já fechados.
+   */
+  vendasDoDia(data?: string): Observable<VendasDoDia> {
+    const params: Record<string, string> = data ? { data } : {};
+    return this.http.get<VendasDoDia>('/api/vendas/do-dia/', { params });
   }
 
   /** clienteId é opcional: null = venda sem cliente */

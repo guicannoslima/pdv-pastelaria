@@ -51,6 +51,34 @@ describe('VendasDoDia', () => {
     expect(fixture.nativeElement.textContent.replace(/\s/g, ' ')).toContain('R$ 40,00');
   });
 
+  it('busca as vendas de outro dia pelo filtro de data e volta para o caixa aberto', async () => {
+    const fixture = TestBed.createComponent(VendasDoDia);
+    http.expectOne('/api/vendas/do-dia/').flush({ erro: 'Não há caixa aberto.' }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    const tela: any = fixture.componentInstance;
+
+    tela.escolherDia('2026-11-03');
+    const pedido = http.expectOne((p) => p.url === '/api/vendas/do-dia/');
+    expect(pedido.request.params.get('data')).toBe('2026-11-03');
+    pedido.flush({ vendas: [venda(9, 'pix', 'Pix', '16.00')], total: '16.00' });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Vendas de 03/11/2026');
+
+    // Dia anterior
+    tela.andarDias(-1);
+    const anterior = http.expectOne((p) => p.url === '/api/vendas/do-dia/');
+    expect(anterior.request.params.get('data')).toBe('2026-11-02');
+    anterior.flush({ vendas: [], total: '0' });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Nenhuma venda neste dia.');
+
+    // Volta para o caixa aberto (sem data)
+    tela.escolherDia('');
+    const atual = http.expectOne((p) => p.url === '/api/vendas/do-dia/');
+    expect(atual.request.params.has('data')).toBe(false);
+    atual.flush({ vendas: [], total: '0' });
+  });
+
   it('mostra o aviso do Django quando não há caixa aberto', async () => {
     const fixture = TestBed.createComponent(VendasDoDia);
     http.expectOne('/api/vendas/do-dia/').flush({ erro: 'Não há caixa aberto.' }, { status: 400, statusText: 'Bad Request' });

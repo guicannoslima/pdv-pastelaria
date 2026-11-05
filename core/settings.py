@@ -126,7 +126,9 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# Horário de Brasília: define a que dia pertence cada venda (ex.: filtro por data).
+# No banco as datas continuam guardadas em UTC (USE_TZ = True).
+TIME_ZONE = 'America/Sao_Paulo'
 
 USE_I18N = True
 
