@@ -21,7 +21,7 @@ pdv_pastelaria/
 ├── estoque/     # Insumos (matéria-prima) e controle de quantidade
 ├── produtos/    # Produtos e receitas (insumos usados por produto)
 ├── vendas/      # Caixa, vendas, itens de venda, movimentos de caixa, telas
-├── clientes/    # Módulo de clientes (em desenvolvimento)
+├── clientes/    # Cadastro de clientes
 ├── api/         # API REST (Django REST Framework) usada pelo Angular
 ├── frontend/    # Frontend em Angular
 ├── manage.py
@@ -111,6 +111,22 @@ ser enviado no cabeçalho `Authorization: Token <chave>`.
 | POST   | `/api/caixa/fechar/`  | Fecha o caixa (`valor_informado`)                |
 | POST   | `/api/vendas/`        | Registra uma venda (`forma_pagamento`, `itens`)  |
 | GET    | `/api/vendas/do-dia/` | Vendas do caixa aberto e o total                 |
+
+## Dados fictícios para testar
+
+Para encher o banco com dados de teste (pastéis, bebidas, insumos, 12 clientes e
+alguns dias de vendas, com um caixa aberto hoje):
+
+```bash
+python manage.py dados_teste
+```
+
+- **Apaga** clientes, produtos, insumos, receitas, caixas e vendas antes de criar os novos.
+- **Não mexe** nos usuários (login e senha).
+- Se o banco não tiver nenhum usuário (ex.: computador novo), cria o login
+  **`teste`**, senha **`teste123`**.
+- Pode ser rodado de novo sempre que quiser "zerar" os testes.
+  Use `--sim` para não pedir confirmação.
 
 ## Testes
 
