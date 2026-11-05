@@ -1,16 +1,3 @@
-.titulo {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.titulo h2 {
-  margin: 0;
-}
-
 .filtro {
   display: flex;
   flex-wrap: wrap;
@@ -19,11 +6,7 @@
 }
 
 .filtro input[type='date'] {
-  padding: 8px;
-  font-size: 16px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  font-family: inherit;
+  padding: 8px 10px;
 }
 
 /* Cartões de resumo lado a lado, quebrando linha em telas pequenas */
@@ -43,7 +26,7 @@
 
 .bloco span,
 .bloco small {
-  color: #666;
+  color: var(--texto-suave);
 }
 
 .bloco strong {
@@ -51,12 +34,13 @@
 }
 
 .bloco.total {
-  background: #ffc72c;
+  background: var(--amarelo);
 }
 
 .bloco.total span,
-.bloco.total small {
-  color: #1a1a1a;
+.bloco.total small,
+.bloco.total strong {
+  color: var(--carvao); /* sempre escuro sobre o amarelo */
 }
 
 /* A tabela pode rolar para o lado no celular sem quebrar a página */
@@ -73,7 +57,7 @@ th,
 td {
   text-align: left;
   padding: 8px 6px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--linha);
 }
 
 .valor {
@@ -86,14 +70,9 @@ td {
   white-space: nowrap;
 }
 
-.botao-pequeno {
-  padding: 4px 10px;
-  font-size: 14px;
-}
-
 /* Venda cancelada: riscada e apagada, mas continua na lista */
 tr.cancelada td {
-  color: #999;
+  color: var(--texto-apagado);
   text-decoration: line-through;
 }
 
@@ -102,6 +81,6 @@ tr.cancelada td {
   font-size: 13px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: #eee;
-  color: #555;
+  background: var(--neutro-fundo);
+  color: var(--texto-suave);
 }

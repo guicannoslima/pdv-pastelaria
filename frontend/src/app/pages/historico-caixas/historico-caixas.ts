@@ -20,7 +20,7 @@ export class HistoricoCaixas {
   protected readonly erro = signal<string | null>(null);
   protected readonly caixas = signal<CaixaComResumo[]>([]);
 
-  /** Totais dos caixas já fechados: quantos bateram, quanto sobrou e quanto faltou no total */
+  /** Totais dos caixas já fechados: quantos ficaram sem diferença, quanto sobrou e quanto faltou no total */
   protected readonly totais = computed(() => {
     let certos = 0, sobras = 0, faltas = 0, fechados = 0;
     for (const caixa of this.caixas()) {

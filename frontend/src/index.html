@@ -1,10 +1,21 @@
 <!doctype html>
-<html lang="pt-BR">
+<!-- data-tema="escuro" liga o tema escuro (cores em styles.css). Sem ele, fica o tema claro.
+     O botão de sol/lua no cabeçalho troca o tema; o script abaixo lembra a escolha. -->
+<html lang="pt-BR" data-tema="escuro">
 <head>
   <meta charset="utf-8">
   <title>Pastelaria Cannos</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Aplica o tema guardado ANTES de desenhar a página, para a tela não "piscar"
+       no tema errado enquanto o Angular carrega. Mesma chave do services/tema.ts. -->
+  <script>
+    try {
+      if (localStorage.getItem('pdv_tema') === 'claro') {
+        document.documentElement.removeAttribute('data-tema');
+      }
+    } catch (e) {}
+  </script>
   <!-- Ícone da aba: logo redondo da pastelaria (gerado a partir de logo-pastelaria.jpg) -->
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">

@@ -1,3 +1,10 @@
+<header class="titulo-pagina">
+  <div>
+    <h2>Nova venda</h2>
+    <p>Busque os produtos, monte o carrinho e finalize com a forma de pagamento.</p>
+  </div>
+</header>
+
 @if (erro()) {
   <p class="erro">{{ erro() }}</p>
 }
@@ -6,7 +13,7 @@
 }
 
 @if (carregando()) {
-  <p>Carregando...</p>
+  <p class="cartao carregando">Carregando...</p>
 } @else if (!sessao()) {
   <!-- ===== Nenhum caixa aberto: mostra o formulário de abertura ===== -->
   <section class="cartao abertura">
@@ -65,7 +72,7 @@
                 <td>{{ item.quantidade }}</td>
                 <td>{{ item.produto.preco_venda | currency: 'BRL' }}</td>
                 <td>{{ +item.produto.preco_venda * item.quantidade | currency: 'BRL' }}</td>
-                <td><button type="button" class="remover" (click)="remover(item.produto.id)" title="Remover">✕</button></td>
+                <td><button type="button" class="remover botao-pequeno botao-perigo" (click)="remover(item.produto.id)" title="Remover">✕</button></td>
               </tr>
             }
           </tbody>
@@ -105,7 +112,7 @@
             </ul>
           } @else if (buscouCliente()) {
             <p class="aviso">
-              Nenhum cliente encontrado. <a routerLink="/clientes/novo">Cadastrar cliente</a>
+              Nenhum cliente encontrado. <a routerLink="/clientes/novo" class="botao-link botao-pequeno">Cadastrar cliente</a>
             </p>
           }
         }

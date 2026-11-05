@@ -1,14 +1,17 @@
+<header class="titulo-pagina">
+  <div>
+    <h2>Clientes</h2>
+    <p>Pesquise, cadastre e veja o que cada cliente já comprou.</p>
+  </div>
+  <a routerLink="/clientes/novo" class="botao-principal botao-link">+ Novo cliente</a>
+</header>
+
 @if (erro()) {
   <p class="erro">{{ erro() }}</p>
 }
 @if (aviso()) {
   <p class="sucesso">{{ aviso() }}</p>
 }
-
-<div class="titulo">
-  <h2>Pesquisa de clientes</h2>
-  <a routerLink="/clientes/novo" class="botao-principal botao-link">+ Novo cliente</a>
-</div>
 
 <div class="grade">
   <!-- ===== Pesquisa e lista ===== -->
@@ -58,7 +61,7 @@
         <!-- Abre o caixa com este cliente já escolhido: /caixa?cliente=5 -->
         <a routerLink="/caixa" [queryParams]="{ cliente: c.id }" class="botao-principal botao-link">Registrar venda</a>
         <a [routerLink]="['/clientes', c.id, 'editar']" class="botao-link">Editar</a>
-        <button type="button" class="excluir" (click)="excluir(c)">Excluir</button>
+        <button type="button" class="botao-perigo" (click)="excluir(c)">Excluir</button>
       </div>
 
       <!-- ===== O que já vendemos para ele ===== -->

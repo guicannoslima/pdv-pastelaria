@@ -53,8 +53,8 @@ describe('HistoricoCaixas', () => {
     expect(tela.querySelectorAll('tbody tr').length).toBe(4);
     expect(texto).toContain('Faltou R$ 2,00');
     expect(texto).toContain('Sobrou R$ 3,00');
-    expect(texto).toContain('Certo');
-    expect(texto).toContain('1 bateram certinho');
+    expect(texto).toContain('Sem diferença');
+    expect(texto).toContain('1 sem diferença');
     expect(tela.querySelector('a[href="/controle-caixa/3"]')).not.toBeNull();
 
     const totais = (fixture.componentInstance as any).totais();

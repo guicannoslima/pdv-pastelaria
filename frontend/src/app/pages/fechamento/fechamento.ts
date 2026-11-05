@@ -3,12 +3,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+import { AbasCaixa } from '../../components/abas-caixa/abas-caixa';
 import { CaixaSessao, ResultadoFechamento } from '../../models';
 import { Pdv, mensagemDeErro } from '../../services/pdv';
 
 @Component({
   selector: 'app-fechamento',
-  imports: [FormsModule, CurrencyPipe, DatePipe, RouterLink],
+  imports: [FormsModule, CurrencyPipe, DatePipe, RouterLink, AbasCaixa],
   templateUrl: './fechamento.html',
   styleUrl: './fechamento.css',
 })

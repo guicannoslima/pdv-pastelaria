@@ -1,9 +1,11 @@
+<app-abas-caixa subtitulo="Conte o dinheiro da gaveta e informe o valor." />
+
 @if (erro()) {
   <p class="erro">{{ erro() }}</p>
 }
 
 @if (carregando()) {
-  <p>Carregando...</p>
+  <p class="cartao carregando">Carregando...</p>
 } @else if (resultado(); as r) {
   <!-- ===== Caixa acabou de ser fechado: mostra o resultado ===== -->
   <section class="cartao">
@@ -14,7 +16,7 @@
     } @else if (diferenca() < 0) {
       <p class="destaque falta">Está faltando {{ -diferenca() | currency: 'BRL' }}</p>
     } @else {
-      <p class="destaque certo">O caixa está certo!</p>
+      <p class="destaque certo">Caixa conferido, sem diferença</p>
     }
 
     <dl>
@@ -47,7 +49,7 @@
       <button type="submit" class="botao-principal" [disabled]="valorContado() === null || enviando()">
         {{ enviando() ? 'Fechando...' : 'Fechar caixa' }}
       </button>
-      <a routerLink="/controle-caixa" class="botao-link">Voltar</a>
+      <a routerLink="/controle-caixa" class="botao-link botao-fantasma">Voltar</a>
     </form>
   </section>
 } @else {

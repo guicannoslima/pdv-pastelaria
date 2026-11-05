@@ -1,4 +1,4 @@
-<app-abas-caixa />
+<app-abas-caixa subtitulo="Confira a gaveta, faça sangria ou reforço e feche o caixa." />
 
 @if (erro()) {
   <p class="erro">{{ erro() }}</p>
@@ -8,7 +8,7 @@
 }
 
 @if (carregando()) {
-  <p>Carregando...</p>
+  <p class="cartao carregando">Carregando...</p>
 } @else {
   <div class="layout" [class.sozinho]="!sessao()">
     <!-- ===== Coluna da esquerda: fica fixa enquanto a lista da direita cresce ===== -->
@@ -48,7 +48,7 @@
             <dt>Valor contado</dt>
             <dd>{{ f.valor_fechamento | currency: 'BRL' }}</dd>
           </dl>
-          <a [routerLink]="['/controle-caixa', f.id]">Ver detalhes</a>
+          <a [routerLink]="['/controle-caixa', f.id]" class="botao-link botao-pequeno">Ver detalhes</a>
         </section>
       }
     </div>
@@ -101,7 +101,7 @@
                           Desfeito
                         </span>
                       } @else {
-                        <button type="button" class="botao-pequeno" (click)="desfazer(m)"
+                        <button type="button" class="botao-pequeno botao-perigo" (click)="desfazer(m)"
                                 [disabled]="desfazendo() !== null">
                           {{ desfazendo() === m.id ? 'Desfazendo...' : 'Desfazer' }}
                         </button>

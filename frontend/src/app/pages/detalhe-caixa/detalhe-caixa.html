@@ -1,25 +1,31 @@
-<app-abas-caixa />
-
-<a routerLink="/controle-caixa/historico" class="voltar">‹ Voltar para o histórico</a>
+<app-abas-caixa subtitulo="Tudo o que aconteceu neste caixa." [historicoAtivo]="true" />
 
 @if (carregando()) {
-  <p>Carregando...</p>
+  <p class="cartao carregando">Carregando...</p>
 } @else if (erro()) {
   <p class="erro">{{ erro() }}</p>
 } @else if (detalhe(); as d) {
-  <h2>
-    Caixa nº {{ d.sessao.id }}
-    <span class="etiqueta" [class]="d.sessao.status">{{ d.sessao.status === 'aberto' ? 'Aberto' : 'Fechado' }}</span>
-  </h2>
-  <p class="dica">
-    Aberto por <strong>{{ d.sessao.usuario }}</strong> em {{ d.sessao.data_abertura | date: 'dd/MM/yyyy HH:mm' }}
-    @if (d.sessao.data_fechamento) {
-      · fechado em {{ d.sessao.data_fechamento | date: 'dd/MM/yyyy HH:mm' }}
+  <section class="cartao cabecalho-caixa">
+    <a routerLink="/controle-caixa/historico" class="botao-link botao-fantasma botao-pequeno voltar">
+      ‹ Voltar para o histórico
+    </a>
+    <h2>
+      Caixa nº {{ d.sessao.id }}
+      <span class="etiqueta" [class]="d.sessao.status">{{ d.sessao.status === 'aberto' ? 'Aberto' : 'Fechado' }}</span>
+    </h2>
+    <p class="dica">
+      Aberto por <strong>{{ d.sessao.usuario }}</strong> em {{ d.sessao.data_abertura | date: 'dd/MM/yyyy HH:mm' }}
+      @if (d.sessao.data_fechamento) {
+        · fechado em {{ d.sessao.data_fechamento | date: 'dd/MM/yyyy HH:mm' }}
+      }
+    </p>
+    @if (d.sessao.status === 'aberto') {
+      <p class="aviso-aberto">
+        Este é o caixa aberto. Sangria, reforço e fechamento ficam no Caixa atual.
+        <a routerLink="/controle-caixa" class="botao-link botao-pequeno">Ir para o Caixa atual</a>
+      </p>
     }
-  </p>
-  @if (d.sessao.status === 'aberto') {
-    <p><a routerLink="/controle-caixa">Este é o caixa aberto: ir para o Caixa atual para fazer sangria, reforço ou fechar.</a></p>
-  }
+  </section>
 
   <div class="layout">
     <section class="cartao">

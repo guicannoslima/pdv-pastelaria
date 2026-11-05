@@ -1,11 +1,14 @@
-<div class="titulo">
-  <h2>
-    @if (data()) {
-      Vendas de {{ data() + 'T00:00' | date: 'dd/MM/yyyy' }}
-    } @else {
-      Vendas do caixa aberto
-    }
-  </h2>
+<header class="titulo-pagina">
+  <div>
+    <h2>
+      @if (data()) {
+        Vendas de {{ data() + 'T00:00' | date: 'dd/MM/yyyy' }}
+      } @else {
+        Vendas do caixa aberto
+      }
+    </h2>
+    <p>{{ data() ? 'Todas as vendas do dia escolhido, de qualquer caixa.' : 'Escolha um dia para ver as vendas de caixas anteriores.' }}</p>
+  </div>
 
   <!-- Filtro por dia: vazio mostra o caixa aberto; com data, mostra todas as vendas daquele dia -->
   <div class="filtro">
@@ -19,7 +22,7 @@
     }
     <button type="button" (click)="carregar()" [disabled]="carregando()">Atualizar</button>
   </div>
-</div>
+</header>
 
 @if (sucesso()) {
   <p class="sucesso">{{ sucesso() }}</p>
@@ -29,13 +32,15 @@
 }
 
 @if (carregando()) {
-  <p>Carregando...</p>
+  <p class="cartao carregando">Carregando...</p>
 } @else if (erro()) {
-  <p class="erro">{{ erro() }}</p>
-  @if (!data()) {
-    <p>Escolha um dia acima para ver as vendas de caixas anteriores.</p>
-    <a routerLink="/caixa" class="botao-principal botao-link">Ir para o caixa</a>
-  }
+  <section class="cartao">
+    <p class="erro">{{ erro() }}</p>
+    @if (!data()) {
+      <p>Escolha um dia acima para ver as vendas de caixas anteriores.</p>
+      <a routerLink="/caixa" class="botao-principal botao-link">Ir para o caixa</a>
+    }
+  </section>
 } @else if (!vendas().length) {
   <p class="cartao">
     {{ data() ? 'Nenhuma venda neste dia.' : 'Nenhuma venda realizada neste caixa ainda.' }}
@@ -79,7 +84,7 @@
                 <span class="etiqueta">Cancelada</span>
               } @else if (venda.pode_cancelar) {
                 <!-- Só vendas do caixa aberto podem ser canceladas -->
-                <button type="button" class="botao-pequeno" (click)="cancelar(venda)" [disabled]="cancelando() !== null">
+                <button type="button" class="botao-pequeno botao-perigo" (click)="cancelar(venda)" [disabled]="cancelando() !== null">
                   {{ cancelando() === venda.id ? 'Cancelando...' : 'Cancelar' }}
                 </button>
               }

@@ -1,5 +1,24 @@
+/* inline-block (e não flex) para o texto quebrar linha normalmente no celular */
 .info-caixa {
+  display: inline-block;
   margin-top: 0;
+  padding: 6px 14px;
+  border-radius: 16px;
+  background: var(--verde-fundo);
+  color: var(--verde);
+  font-size: 14px;
+}
+
+/* Bolinha verde de "caixa aberto" */
+.info-caixa::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--verde);
 }
 
 /* Duas colunas lado a lado; em telas pequenas, uma embaixo da outra */
@@ -54,7 +73,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--linha);
 }
 
 table {
@@ -66,11 +85,7 @@ th,
 td {
   text-align: left;
   padding: 8px 6px;
-  border-bottom: 1px solid #eee;
-}
-
-.remover {
-  padding: 4px 10px;
+  border-bottom: 1px solid var(--linha);
 }
 
 .total {
@@ -80,13 +95,13 @@ td {
 }
 
 .aviso {
-  color: #666;
+  color: var(--texto-suave);
 }
 
 .cliente-venda {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--linha);
 }
 
 .cliente-venda h3 {
@@ -95,7 +110,7 @@ td {
 }
 
 .cliente-venda h3 small {
-  color: #666;
+  color: var(--texto-suave);
   font-weight: normal;
 }
 
@@ -105,7 +120,7 @@ td {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  background: #fff6db;
+  background: var(--ambar-fundo);
   border-radius: 6px;
 }
 

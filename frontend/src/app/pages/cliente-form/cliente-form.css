@@ -16,19 +16,10 @@ label {
 }
 
 textarea {
-  padding: 10px;
-  font-size: 16px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  font-family: inherit;
   resize: vertical;
 }
 
 .botoes {
   display: flex;
   gap: 10px;
-}
-
-.botoes .botao-link {
-  border-color: #ccc;
 }

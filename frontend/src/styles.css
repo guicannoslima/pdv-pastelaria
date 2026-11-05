@@ -1,24 +1,192 @@
 /* Estilos globais: valem para todas as telas do sistema */
+
+/*
+ * TEMAS
+ * As cores ficam todas em variáveis. O tema é escolhido no <html> do index.html:
+ *   <html data-tema="escuro">  → tema escuro (opção 2)
+ *   <html>                     → tema claro, bege com textura (opção 3)
+ */
+
+/* ===== Tema claro (padrão) — cores tiradas do logo da Pastelaria Cannos ===== */
+:root {
+  --amarelo: #ffc72c;
+  --amarelo-claro: #ffd84d;
+  --laranja: #f7941d;
+  --laranja-escuro: #e8590c;
+  --carvao: #17130f; /* o fundo escuro do logo */
+  --carvao-2: #2a231c;
+  --texto: #1f1a15;
+  --texto-suave: #7a6e62;
+  --fundo: #ece3d5; /* bege quente, um tom mais fundo para os cartões se destacarem */
+  --borda: #dccfbc; /* forte o bastante para o contorno de botões e campos aparecer */
+  --verde: #1e7a3c;
+  --verde-fundo: #e6f5ea;
+  --vermelho: #b42318;
+  --vermelho-fundo: #fdecea;
+  --ambar: #8a5a00;
+  --ambar-fundo: #fff4d6;
+
+  /* Superfícies e linhas */
+  --superficie: #faf7f1; /* branco gelo (quente): cartões, campos e botões */
+  --borda-forte: #c4b398;
+  --borda-cartao: rgba(60, 40, 10, 0.1);
+  --linha: #e8dfd1; /* separador das linhas de tabela/lista */
+  --hover-linha: #f3ece1;
+  --neutro-fundo: #e9e1d4; /* etiquetas neutras (Fechado, Cancelada) */
+  --texto-apagado: #999; /* itens desfeitos/cancelados */
+  --vermelho-borda: #f3c7c2;
+  --fantasma-hover: rgba(0, 0, 0, 0.04);
+  --link: var(--laranja-escuro);
+
+  /* Seletor segmentado (abas do Caixa) e botão escolhido (Sangria/Reforço) */
+  --segmentado-fundo: rgba(120, 80, 30, 0.08);
+  --segmentado-hover: rgba(255, 255, 255, 0.5);
+  --escolhido-fundo: #1a1a1a;
+  --escolhido-texto: var(--amarelo);
+  --escolhido-texto-suave: #eee;
+
+  /* Fundo da página: brilho no topo e pontinhos */
+  --fundo-brilho: rgba(255, 199, 44, 0.16);
+  --fundo-pontos: rgba(120, 80, 30, 0.08);
+
+  /* Degradê do texto "PASTELARIA CANNOS" */
+  --degrade-marca: linear-gradient(135deg, var(--amarelo-claro) 0%, var(--laranja) 60%, var(--laranja-escuro) 100%);
+
+  --raio: 12px;
+  --raio-pequeno: 8px;
+  --sombra: 0 1px 2px rgba(60, 40, 10, 0.05), 0 6px 20px rgba(60, 40, 10, 0.06);
+  --anel-foco: 0 0 0 3px rgba(247, 148, 29, 0.35);
+}
+
+/* ===== Tema escuro: o sistema todo no carvão do logo ===== */
+:root[data-tema='escuro'] {
+  color-scheme: dark; /* calendário, listas e barras de rolagem do navegador também escuros */
+
+  --fundo: #14110e;
+  --superficie: #221c16;
+  --texto: #f3e9da;
+  --texto-suave: #a99a86;
+  --texto-apagado: #6f6457;
+  --borda: rgba(255, 255, 255, 0.1);
+  --borda-forte: rgba(255, 255, 255, 0.24);
+  --borda-cartao: rgba(255, 255, 255, 0.06);
+  --linha: rgba(255, 255, 255, 0.07);
+  --hover-linha: rgba(255, 199, 44, 0.05);
+  --neutro-fundo: rgba(255, 255, 255, 0.08);
+  --fantasma-hover: rgba(255, 255, 255, 0.06);
+  --link: #ffb347;
+
+  --verde: #6fd394;
+  --verde-fundo: rgba(46, 160, 90, 0.16);
+  --vermelho: #ff8f80;
+  --vermelho-fundo: rgba(220, 70, 50, 0.16);
+  --vermelho-borda: rgba(255, 143, 128, 0.35);
+  --ambar: #ffcf66;
+  --ambar-fundo: rgba(255, 190, 50, 0.13);
+
+  --segmentado-fundo: rgba(255, 255, 255, 0.06);
+  --segmentado-hover: rgba(255, 255, 255, 0.06);
+  --escolhido-fundo: var(--degrade-marca);
+  --escolhido-texto: var(--carvao);
+  --escolhido-texto-suave: rgba(23, 19, 15, 0.7);
+
+  --fundo-brilho: rgba(255, 199, 44, 0.09);
+  --fundo-pontos: rgba(255, 255, 255, 0.03);
+
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #f7f3ee;
-  color: #1a1a1a;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  /* Brilho amarelo bem fraco no topo + pontinhos quase invisíveis (textura) sobre o bege */
+  /* no-repeat no brilho: senão ele se repete pela página como uma mancha */
+  background:
+    radial-gradient(ellipse 1100px 380px at 50% 0, var(--fundo-brilho), transparent 70%) top center / 100% 420px no-repeat,
+    radial-gradient(var(--fundo-pontos) 1px, transparent 1.4px) 0 0 / 18px 18px,
+    var(--fundo);
+  min-height: 100vh;
+  color: var(--texto);
+  -webkit-font-smoothing: antialiased;
 }
 
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-weight: 800;
+}
+
+a {
+  color: var(--link);
+}
+
+/* ----- Campos ----- */
 input,
 select,
-button {
-  padding: 10px;
+textarea {
+  padding: 10px 12px;
   font-size: 16px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
   font-family: inherit;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-button {
-  background: #fff;
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--laranja);
+  box-shadow: var(--anel-foco);
+}
+
+/* ----- Botões ----- */
+/* Padrão: botão claro (secundário) */
+button,
+.botao-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  font-size: 16px;
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  text-decoration: none;
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+button:hover:not(:disabled),
+.botao-link:hover {
+  border-color: var(--borda-forte);
+  background: var(--hover-linha);
+}
+
+button:active:not(:disabled),
+.botao-link:active {
+  transform: translateY(1px);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: none;
+  box-shadow: var(--anel-foco);
 }
 
 button:disabled {
@@ -26,43 +194,125 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Ação principal da tela: degradê do logo */
 .botao-principal {
-  background: #ffc72c;
-  border-color: #e0ab14;
-  font-weight: bold;
+  background: var(--degrade-marca);
+  border-color: transparent;
+  color: var(--carvao);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(232, 89, 12, 0.25);
 }
 
+button.botao-principal:hover:not(:disabled),
+.botao-link.botao-principal:hover {
+  background: var(--degrade-marca);
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(232, 89, 12, 0.35);
+}
+
+/* Ações que desfazem algo (cancelar venda, desfazer sangria, excluir) */
+.botao-perigo {
+  color: var(--vermelho);
+  border-color: var(--vermelho-borda);
+}
+
+button.botao-perigo:hover:not(:disabled),
+.botao-link.botao-perigo:hover {
+  background: var(--vermelho-fundo);
+  border-color: var(--vermelho);
+}
+
+/* Botão discreto, sem borda (ex.: "Voltar") */
+.botao-fantasma {
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-suave);
+}
+
+button.botao-fantasma:hover:not(:disabled),
+.botao-link.botao-fantasma:hover {
+  background: var(--fantasma-hover);
+  border-color: transparent;
+  color: var(--texto);
+}
+
+.botao-pequeno {
+  padding: 5px 12px;
+  font-size: 14px;
+}
+
+/* ----- Título de cada tela ----- */
+.titulo-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 4px 0 20px;
+}
+
+.titulo-pagina h2 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.titulo-pagina p {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  font-size: 15px;
+}
+
+/* "Carregando..." dentro de um cartão */
+.carregando {
+  color: var(--texto-suave);
+}
+
+/* ----- Cartões e avisos ----- */
+/* Cartão branco com um fio em degradê do logo no topo */
 .cartao {
-  background: #fff;
-  border-radius: 10px;
+  background:
+    linear-gradient(90deg, var(--amarelo-claro), var(--laranja) 60%, var(--laranja-escuro)) top / 100% 3px no-repeat,
+    var(--superficie);
+  border: 1px solid var(--borda-cartao);
+  border-radius: var(--raio);
   padding: 20px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--sombra);
 }
 
 .cartao h2 {
   margin-top: 0;
 }
 
-.erro {
-  background: #fdecea;
-  color: #a12622;
+.erro,
+.sucesso {
   padding: 10px 14px;
-  border-radius: 6px;
+  border-radius: var(--raio-pequeno);
+  border-left: 4px solid currentColor;
+}
+
+.erro {
+  background: var(--vermelho-fundo);
+  color: var(--vermelho);
 }
 
 .sucesso {
-  background: #e7f6ea;
-  color: #1e6b33;
-  padding: 10px 14px;
-  border-radius: 6px;
+  background: var(--verde-fundo);
+  color: var(--verde);
 }
 
-/* Link com cara de botão (ex.: "Ir para o caixa") */
-.botao-link {
-  display: inline-block;
-  padding: 10px 20px;
-  border: 1px solid #e0ab14;
-  border-radius: 6px;
-  color: #1a1a1a;
-  text-decoration: none;
+/* ----- Tabelas ----- */
+thead th {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+tbody tr {
+  transition: background 0.1s;
+}
+
+tbody tr:hover {
+  background: var(--hover-linha);
 }

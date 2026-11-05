@@ -1,69 +1,203 @@
+/*
+ * Cabeçalho inspirado no logo:
+ *  - fundo escuro (carvão), como o fundo do logo
+ *  - brilho amarelo atrás do logo, como o "halo" do desenho
+ *  - raios saindo do logo, como os tracinhos ao lado do pastel
+ *  - linha em degradê amarelo → laranja na base, as cores do nome "PASTELARIA CANNOS"
+ */
+/* Centro horizontal do logo: o brilho e os raios usam o mesmo ponto */
 .topo {
-  background: #ffc72c;
-  color: #1a1a1a;
-  padding: 12px 24px;
+  --logo-x: 145px; /* 88px de margem + metade da largura do logo (57px) */
+}
+
+.fundo-topo {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 260px 110px at var(--logo-x) 48px, rgba(255, 199, 44, 0.45), transparent 70%),
+    radial-gradient(ellipse 700px 260px at 100% 0%, rgba(247, 148, 29, 0.12), transparent 70%),
+    linear-gradient(180deg, var(--carvao-2), var(--carvao));
+}
+
+/* Linha em degradê na base do cabeçalho */
+.fundo-topo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--amarelo-claro), var(--laranja) 55%, var(--laranja-escuro));
+}
+
+.topo {
+  position: relative;
+  isolation: isolate; /* o fundo decorado (z-index negativo) fica atrás do conteúdo do cabeçalho */
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 12px 24px;
+  padding: 10px 24px 14px 88px; /* bastante espaço à esquerda: o logo não fica colado/cortado na borda */
+  color: #f6ecdc;
+}
+
+/* Raios: fatias de cone repetidas, apagando nas bordas (centro no logo) */
+.raios {
+  position: absolute;
+  left: calc(var(--logo-x) - 200px); /* centro do quadrado de 400px no centro do logo */
+  top: -152px; /* 48px (centro do logo) - 200px (metade do quadrado) */
+  width: 400px;
+  height: 400px;
+  background: repeating-conic-gradient(rgba(255, 216, 77, 0.16) 0deg 5deg, transparent 5deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 55%);
+  mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 55%);
+  pointer-events: none;
 }
 
 .topo h1 {
+  flex-shrink: 0; /* nunca espremer o logo quando a janela estiver mais estreita */
   margin: 0;
   line-height: 0; /* tira o espaço extra que o texto deixaria embaixo da imagem */
 }
 
-/* O logo tem fundo transparente: só o desenho aparece sobre o amarelo.
+/* O logo tem fundo transparente: só o desenho aparece sobre o fundo escuro.
    drop-shadow (diferente de box-shadow) faz a sombra seguir o contorno do desenho. */
 .logo {
   display: block;
   height: 76px;
   width: auto; /* mantém a proporção 3:2 da imagem */
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
-  transition: transform 0.15s;
+  filter: drop-shadow(0 0 10px rgba(255, 199, 44, 0.35)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+  transition: transform 0.2s;
 }
 
 .topo h1 a:hover .logo {
-  transform: scale(1.05);
+  transform: scale(1.05) rotate(-2deg);
 }
 
-/* No celular, um pouco menor */
-@media (max-width: 600px) {
-  .logo {
-    height: 58px;
-  }
-}
-
+/* ----- Menu em "pílulas" ----- */
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
 }
 
 nav a {
-  color: #1a1a1a;
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: #f6ecdc;
+  font-weight: 600;
   text-decoration: none;
-  font-weight: bold;
-  background: #fff;
-  padding: 8px 16px;
-  border-radius: 6px;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
 }
 
 nav a:hover {
-  color: #f7941d;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
-/* Link da tela em que o operador está */
+/* Tela atual: degradê do nome no logo, com contorno escuro como as letras */
 nav a.ativo {
-  background: #1a1a1a;
-  color: #ffc72c;
+  background: var(--degrade-marca);
+  color: var(--carvao);
+  font-weight: 800;
+  box-shadow: 0 2px 10px rgba(247, 148, 29, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.15);
 }
 
+/* ----- Botão de tema (sol/lua) ----- */
+.botao-tema {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--amarelo);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.botao-tema:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: var(--amarelo-claro);
+}
+
+.botao-tema svg {
+  transition: transform 0.3s;
+}
+
+.botao-tema:hover svg {
+  transform: rotate(20deg);
+}
+
+/* ----- Usuário ----- */
 .usuario {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--degrade-marca);
+  color: var(--carvao);
+  font-weight: 800;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
+}
+
+.nome {
+  color: #d9ccb8;
+}
+
+.nome strong {
+  color: #fff;
+}
+
+.sair {
+  padding: 6px 14px;
+  font-size: 14px;
+  color: #f6ecdc;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+}
+
+.sair:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* ----- Celular ----- */
+@media (max-width: 700px) {
+  .topo {
+    --logo-x: 72px;
+    padding: 10px 16px 14px 28px;
+  }
+
+  .logo {
+    height: 58px;
+  }
+
+  nav {
+    order: 3; /* menu vai para a linha de baixo, ocupando a largura toda */
+    width: 100%;
+    border-radius: 14px;
+    justify-content: center;
+  }
+
+  .nome {
+    display: none;
+  }
 }
 
 main {
