@@ -1,0 +1,7 @@
+/* Estilos globais: valem para todas as telas do sistema */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f7f3ee;
+  color: #222;
+}
