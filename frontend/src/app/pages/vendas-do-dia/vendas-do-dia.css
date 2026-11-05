@@ -1,0 +1,66 @@
+.titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.titulo h2 {
+  margin: 0;
+}
+
+/* Cartões de resumo lado a lado, quebrando linha em telas pequenas */
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.bloco span,
+.bloco small {
+  color: #666;
+}
+
+.bloco strong {
+  font-size: 22px;
+}
+
+.bloco.total {
+  background: #ffc72c;
+}
+
+.bloco.total span,
+.bloco.total small {
+  color: #1a1a1a;
+}
+
+/* A tabela pode rolar para o lado no celular sem quebrar a página */
+.cartao:has(table) {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid #eee;
+}
+
+.valor {
+  text-align: right;
+  white-space: nowrap;
+}

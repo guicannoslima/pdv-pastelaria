@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { CaixaSessao, FormaPagamento, ItemCarrinho, Produto, SituacaoCaixa, Venda } from '../models';
+import {
+  CaixaSessao, FormaPagamento, ItemCarrinho, Produto, ResultadoFechamento, SituacaoCaixa, Venda, VendasDoDia,
+} from '../models';
 
 /**
  * Todas as chamadas à API do PDV ficam aqui.
@@ -22,6 +24,14 @@ export class Pdv {
 
   abrirCaixa(valorAbertura: number): Observable<CaixaSessao> {
     return this.http.post<CaixaSessao>('/api/caixa/abrir/', { valor_abertura: valorAbertura });
+  }
+
+  fecharCaixa(valorInformado: number): Observable<ResultadoFechamento> {
+    return this.http.post<ResultadoFechamento>('/api/caixa/fechar/', { valor_informado: valorInformado });
+  }
+
+  vendasDoDia(): Observable<VendasDoDia> {
+    return this.http.get<VendasDoDia>('/api/vendas/do-dia/');
   }
 
   finalizarVenda(formaPagamento: FormaPagamento, itens: ItemCarrinho[]): Observable<Venda> {

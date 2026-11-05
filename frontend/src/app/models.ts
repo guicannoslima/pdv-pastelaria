@@ -27,6 +27,14 @@ export interface SituacaoCaixa {
   ultimo_fechado: CaixaSessao | null;
 }
 
+export interface ItemVenda {
+  produto: number;
+  produto_nome: string;
+  quantidade: string;
+  preco_unitario: string;
+  subtotal: string;
+}
+
 export interface Venda {
   id: number;
   data_hora: string;
@@ -34,6 +42,17 @@ export interface Venda {
   forma_pagamento: FormaPagamento;
   forma_pagamento_display: string;
   valor_total: string;
+  itens: ItemVenda[];
+}
+
+export interface VendasDoDia {
+  vendas: Venda[];
+  total: string;
+}
+
+export interface ResultadoFechamento {
+  sessao: CaixaSessao;
+  diferenca: string; // positivo = sobrando, negativo = faltando
 }
 
 export type FormaPagamento = 'dinheiro' | 'pix' | 'debito' | 'credito';

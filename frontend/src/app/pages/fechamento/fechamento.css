@@ -1,0 +1,47 @@
+.cartao {
+  max-width: 480px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 16px 0;
+}
+
+dt {
+  color: #666;
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.destaque {
+  font-size: 22px;
+  font-weight: bold;
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+
+.sobra {
+  background: #fff6db;
+  color: #8a6300;
+}
+
+.falta {
+  background: #fdecea;
+  color: #a12622;
+}
+
+.certo {
+  background: #e7f6ea;
+  color: #1e6b33;
+}

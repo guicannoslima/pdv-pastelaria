@@ -1,0 +1,46 @@
+<div class="titulo">
+  <h2>Vendas do dia</h2>
+  <button type="button" (click)="carregar()" [disabled]="carregando()">Atualizar</button>
+</div>
+
+@if (carregando()) {
+  <p>Carregando...</p>
+} @else if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+  <a routerLink="/caixa" class="botao-principal botao-link">Ir para o caixa</a>
+} @else if (!vendas().length) {
+  <p class="cartao">Nenhuma venda realizada neste caixa ainda.</p>
+} @else {
+  <div class="resumo">
+    <div class="cartao bloco total">
+      <span>Total</span>
+      <strong>{{ total() | currency: 'BRL' }}</strong>
+      <small>{{ vendas().length }} venda(s)</small>
+    </div>
+    @for (forma of porFormaPagamento(); track forma.nome) {
+      <div class="cartao bloco">
+        <span>{{ forma.nome }}</span>
+        <strong>{{ forma.valor | currency: 'BRL' }}</strong>
+      </div>
+    }
+  </div>
+
+  <section class="cartao">
+    <table>
+      <thead>
+        <tr><th>Hora</th><th>Nº</th><th>Itens</th><th>Pagamento</th><th class="valor">Valor</th></tr>
+      </thead>
+      <tbody>
+        @for (venda of vendas(); track venda.id) {
+          <tr>
+            <td>{{ venda.data_hora | date: 'HH:mm' }}</td>
+            <td>{{ venda.id }}</td>
+            <td>{{ resumoItens(venda) }}</td>
+            <td>{{ venda.forma_pagamento_display }}</td>
+            <td class="valor">{{ venda.valor_total | currency: 'BRL' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}

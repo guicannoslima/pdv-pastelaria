@@ -22,7 +22,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const tela = fixture.nativeElement as HTMLElement;
-    expect(tela.querySelector('h1')?.textContent).toContain('PDV Pastelaria');
+    expect(tela.querySelector('h1')?.textContent).toContain('Pastelaria Cannos');
     expect(tela.textContent).not.toContain('Sair');
   });
 });

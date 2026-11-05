@@ -1,0 +1,60 @@
+import { registerLocaleData } from '@angular/common';
+import localePt from '@angular/common/locales/pt';
+import { LOCALE_ID } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { VendasDoDia } from './vendas-do-dia';
+
+function venda(id: number, forma: string, display: string, valor: string) {
+  return {
+    id, data_hora: '2026-11-05T15:30:00Z', status: 'finalizada', forma_pagamento: forma,
+    forma_pagamento_display: display, valor_total: valor,
+    itens: [{ produto: 1, produto_nome: 'Pastel de carne', quantidade: '2.000', preco_unitario: '8.00', subtotal: valor }],
+  };
+}
+
+registerLocaleData(localePt);
+
+describe('VendasDoDia', () => {
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [VendasDoDia],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: LOCALE_ID, useValue: 'pt-BR' },
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('soma as vendas por forma de pagamento e resume os itens', async () => {
+    const fixture = TestBed.createComponent(VendasDoDia);
+    http.expectOne('/api/vendas/do-dia/').flush({
+      vendas: [venda(1, 'pix', 'Pix', '16.00'), venda(2, 'dinheiro', 'Dinheiro', '16.00'), venda(3, 'pix', 'Pix', '8.00')],
+      total: '40.00',
+    });
+    await fixture.whenStable();
+    const tela: any = fixture.componentInstance;
+
+    expect(tela.porFormaPagamento()).toEqual([
+      { nome: 'Pix', valor: 24 },
+      { nome: 'Dinheiro', valor: 16 },
+    ]);
+    expect(tela.resumoItens(tela.vendas()[0])).toBe('2x Pastel de carne');
+    expect(fixture.nativeElement.textContent.replace(/\s/g, ' ')).toContain('R$ 40,00');
+  });
+
+  it('mostra o aviso do Django quando não há caixa aberto', async () => {
+    const fixture = TestBed.createComponent(VendasDoDia);
+    http.expectOne('/api/vendas/do-dia/').flush({ erro: 'Não há caixa aberto.' }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Não há caixa aberto.');
+  });
+});

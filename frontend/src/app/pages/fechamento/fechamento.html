@@ -1,0 +1,59 @@
+@if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+}
+
+@if (carregando()) {
+  <p>Carregando...</p>
+} @else if (resultado(); as r) {
+  <!-- ===== Caixa acabou de ser fechado: mostra o resultado ===== -->
+  <section class="cartao">
+    <h2>Caixa nº {{ r.sessao.id }} fechado</h2>
+
+    @if (diferenca() > 0) {
+      <p class="destaque sobra">Está sobrando {{ diferenca() | currency: 'BRL' }}</p>
+    } @else if (diferenca() < 0) {
+      <p class="destaque falta">Está faltando {{ -diferenca() | currency: 'BRL' }}</p>
+    } @else {
+      <p class="destaque certo">O caixa está certo!</p>
+    }
+
+    <dl>
+      <dt>Esperado em dinheiro</dt>
+      <dd>{{ valorEsperado() | currency: 'BRL' }}</dd>
+      <dt>Contado na gaveta</dt>
+      <dd>{{ r.sessao.valor_fechamento | currency: 'BRL' }}</dd>
+    </dl>
+
+    <a routerLink="/caixa" class="botao-principal botao-link">Abrir novo caixa</a>
+  </section>
+} @else if (sessao(); as s) {
+  <!-- ===== Caixa aberto: formulário de fechamento ===== -->
+  <section class="cartao">
+    <h2>Fechar caixa nº {{ s.id }}</h2>
+
+    <dl>
+      <dt>Aberto por</dt>
+      <dd>{{ s.usuario }}</dd>
+      <dt>Abertura</dt>
+      <dd>{{ s.data_abertura | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      <dt>Valor de abertura</dt>
+      <dd>{{ s.valor_abertura | currency: 'BRL' }}</dd>
+    </dl>
+
+    <p>Conte o dinheiro da gaveta e informe o valor abaixo.</p>
+    <form (ngSubmit)="fechar()">
+      <input name="valorContado" type="number" step="0.01" min="0" placeholder="Valor contado (R$)"
+             [(ngModel)]="valorContado" required autofocus />
+      <button type="submit" class="botao-principal" [disabled]="valorContado() === null || enviando()">
+        {{ enviando() ? 'Fechando...' : 'Fechar caixa' }}
+      </button>
+    </form>
+  </section>
+} @else {
+  <!-- ===== Nenhum caixa aberto ===== -->
+  <section class="cartao">
+    <h2>Nenhum caixa aberto</h2>
+    <p>Não há caixa para fechar.</p>
+    <a routerLink="/caixa" class="botao-principal botao-link">Ir para o caixa</a>
+  </section>
+}
