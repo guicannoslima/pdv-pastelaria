@@ -1,0 +1,75 @@
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from rest_framework.test import APITestCase
+
+from estoque.models import Insumo
+from produtos.models import Produto, ReceitaItem
+from vendas.models import Venda
+
+
+class ApiTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('caixa', password='senha123')
+        resp = self.client.post('/api/login/', {'username': 'caixa', 'password': 'senha123'})
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + resp.data['token'])
+
+        self.refri = Produto.objects.create(nome='Refrigerante', codigo_barras='789', preco_venda='6.00',
+                                            tipo='simples', quantidade_estoque=10)
+        self.massa = Insumo.objects.create(nome='Massa', unidade_medida='un', quantidade_atual=5)
+        self.pastel = Produto.objects.create(nome='Pastel de carne', codigo_barras='001',
+                                             preco_venda='12.00', tipo='composto')
+        ReceitaItem.objects.create(produto=self.pastel, insumo=self.massa, quantidade_necessaria=1)
+
+    def test_sem_token_bloqueia(self):
+        self.client.credentials()
+        self.assertEqual(self.client.get('/api/produtos/').status_code, 401)
+
+    def test_login_invalido(self):
+        self.client.credentials()
+        resp = self.client.post('/api/login/', {'username': 'caixa', 'password': 'errada'})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_busca_produto(self):
+        resp = self.client.get('/api/produtos/', {'busca': 'paste'})
+        self.assertEqual([p['nome'] for p in resp.data], ['Pastel de carne'])
+
+    def test_fluxo_completo(self):
+        self.assertIsNone(self.client.get('/api/caixa/').data['sessao_aberta'])
+
+        resp = self.client.post('/api/caixa/abrir/', {'valor_abertura': '100.00'}, format='json')
+        self.assertEqual(resp.status_code, 201)
+        self.assertEqual(self.client.post('/api/caixa/abrir/', {'valor_abertura': '1'}).status_code, 400)
+
+        resp = self.client.post('/api/vendas/', {
+            'forma_pagamento': 'dinheiro',
+            'itens': [{'produto_id': self.refri.id, 'quantidade': 2},
+                      {'produto_id': self.pastel.id, 'quantidade': 3}],
+        }, format='json')
+        self.assertEqual(resp.status_code, 201, resp.data)
+        self.assertEqual(Decimal(resp.data['valor_total']), Decimal('48.00'))
+
+        self.refri.refresh_from_db()
+        self.massa.refresh_from_db()
+        self.assertEqual(self.refri.quantidade_estoque, 8)
+        self.assertEqual(self.massa.quantidade_atual, 2)
+
+        resp = self.client.get('/api/vendas/do-dia/')
+        self.assertEqual(len(resp.data['vendas']), 1)
+        self.assertEqual(Decimal(resp.data['total']), Decimal('48.00'))
+
+        resp = self.client.post('/api/caixa/fechar/', {'valor_informado': '150.00'}, format='json')
+        self.assertEqual(Decimal(resp.data['diferenca']), Decimal('2.00'))
+        self.assertIsNone(self.client.get('/api/caixa/').data['sessao_aberta'])
+
+    def test_estoque_insuficiente_nao_salva_nada(self):
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '0'}, format='json')
+        resp = self.client.post('/api/vendas/', {
+            'forma_pagamento': 'pix',
+            'itens': [{'produto_id': self.pastel.id, 'quantidade': 6}],
+        }, format='json')
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('Massa', resp.data['erro'])
+        self.assertEqual(Venda.objects.count(), 0)
+        self.massa.refresh_from_db()
+        self.assertEqual(self.massa.quantidade_atual, 5)

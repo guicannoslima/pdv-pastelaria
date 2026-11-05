@@ -37,11 +37,29 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
+    'rest_framework.authtoken',
     'clientes',
     'estoque',
     'produtos',
     'vendas',
+    'api',
 ]
+
+# Django REST Framework (API usada pelo Angular)
+REST_FRAMEWORK = {
+    # Como a API descobre quem é o usuário:
+    # - Token: usado pelo Angular (enviado no cabeçalho "Authorization: Token <chave>")
+    # - Session: usado quando você está logado no /admin e abre a API pelo navegador
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    # Só usuários logados podem usar a API (exceto o login)
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

@@ -22,6 +22,8 @@ pdv_pastelaria/
 ├── produtos/    # Produtos e receitas (insumos usados por produto)
 ├── vendas/      # Caixa, vendas, itens de venda, movimentos de caixa, telas
 ├── clientes/    # Módulo de clientes (em desenvolvimento)
+├── api/         # API REST (Django REST Framework) usada pelo Angular
+├── frontend/    # Frontend em Angular
 ├── manage.py
 └── requirements.txt
 ```
@@ -30,6 +32,7 @@ pdv_pastelaria/
 
 - Python 3.12 ou superior
 - pip
+- Node.js (versão LTS) — para o frontend Angular
 
 ## Instalação
 
@@ -63,6 +66,36 @@ Acesse:
 - Sistema: http://127.0.0.1:8000/
 - Painel administrativo: http://127.0.0.1:8000/admin/
 
+## Frontend (Angular)
+
+Com o Django rodando (`python manage.py runserver`), abra outro terminal:
+
+```bash
+cd frontend
+npm install      # só na primeira vez
+npm start        # inicia o Angular em http://localhost:4200
+```
+
+O Angular envia os pedidos que começam com `/api` para o Django (porta 8000),
+conforme configurado em `frontend/proxy.conf.json`.
+
+## API
+
+Todas as rotas exigem login, exceto `/api/login/`. O token recebido no login deve
+ser enviado no cabeçalho `Authorization: Token <chave>`.
+
+| Método | Rota                  | Descrição                                        |
+|--------|-----------------------|--------------------------------------------------|
+| POST   | `/api/login/`         | Recebe `username` e `password`, devolve o token  |
+| GET    | `/api/produtos/`      | Lista produtos ativos (`?busca=` filtra)         |
+| GET    | `/api/caixa/`         | Caixa aberto e último caixa fechado              |
+| POST   | `/api/caixa/abrir/`   | Abre o caixa (`valor_abertura`)                  |
+| POST   | `/api/caixa/fechar/`  | Fecha o caixa (`valor_informado`)                |
+| POST   | `/api/vendas/`        | Registra uma venda (`forma_pagamento`, `itens`)  |
+| GET    | `/api/vendas/do-dia/` | Vendas do caixa aberto e o total                 |
+
+Para rodar os testes da API: `python manage.py test api`
+
 ## Como usar
 
 1. No **admin**, cadastre os **insumos** (estoque) e os **produtos**. Para produtos compostos, adicione os itens da receita.
@@ -87,7 +120,9 @@ Acesse:
 - [Python](https://www.python.org/)
 - [Django 6.1](https://www.djangoproject.com/)
 - SQLite (banco de dados padrão)
-- HTML, CSS e JavaScript
+- [Django REST Framework](https://www.django-rest-framework.org/)
+- [Angular 22](https://angular.dev/)
+- HTML, CSS e JavaScript/TypeScript
 
 ## Observação
 
