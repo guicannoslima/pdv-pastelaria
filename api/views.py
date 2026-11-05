@@ -7,16 +7,18 @@ e devolvemos a resposta em JSON.
 """
 from django.contrib.auth import authenticate
 from django.db import transaction
-from rest_framework import status
+from django.db.models import Q
+from rest_framework import generics, status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from clientes.models import Cliente
 from produtos.models import Produto
 from vendas.models import CaixaSessao, ItemVenda, Venda
 
-from .serializers import (AbrirCaixaSerializer, CaixaSessaoSerializer, FecharCaixaSerializer,
+from .serializers import (AbrirCaixaSerializer, CaixaSessaoSerializer, ClienteSerializer, FecharCaixaSerializer,
                           NovaVendaSerializer, ProdutoSerializer, VendaSerializer)
 
 
@@ -50,6 +52,33 @@ def listar_produtos(request):
     if busca:
         produtos = produtos.filter(nome__icontains=busca) | produtos.filter(codigo_barras=busca)
     return Response(ProdutoSerializer(produtos, many=True).data)
+
+
+# ---------- Clientes ----------
+
+class ClientesLista(generics.ListCreateAPIView):
+    """
+    GET  /api/clientes/          lista os clientes (aceita ?busca= por nome ou telefone)
+    POST /api/clientes/          cadastra um cliente novo
+    """
+    serializer_class = ClienteSerializer
+
+    def get_queryset(self):
+        clientes = Cliente.objects.all()
+        busca = self.request.query_params.get('busca', '').strip()
+        if busca:
+            clientes = clientes.filter(Q(nome__icontains=busca) | Q(telefone__icontains=busca))
+        return clientes
+
+
+class ClienteDetalhe(generics.RetrieveUpdateDestroyAPIView):
+    """
+    GET    /api/clientes/<id>/   dados de um cliente
+    PUT    /api/clientes/<id>/   altera o cliente
+    DELETE /api/clientes/<id>/   exclui o cliente
+    """
+    queryset = Cliente.objects.all()
+    serializer_class = ClienteSerializer
 
 
 # ---------- Caixa ----------

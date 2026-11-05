@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from clientes.models import Cliente
 from produtos.models import Produto
 from vendas.models import CaixaSessao, ItemVenda, Venda
 
@@ -14,6 +15,19 @@ class ProdutoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Produto
         fields = ['id', 'nome', 'codigo_barras', 'preco_venda', 'tipo', 'quantidade_estoque', 'ativo']
+
+
+class ClienteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Cliente
+        fields = ['id', 'nome', 'telefone', 'endereco', 'observacoes', 'criado_em']
+        read_only_fields = ['criado_em']
+
+    def validate_nome(self, valor):
+        valor = valor.strip()
+        if not valor:
+            raise serializers.ValidationError('Informe o nome do cliente.')
+        return valor
 
 
 class CaixaSessaoSerializer(serializers.ModelSerializer):

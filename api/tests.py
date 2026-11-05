@@ -73,3 +73,37 @@ class ApiTests(APITestCase):
         self.assertEqual(Venda.objects.count(), 0)
         self.massa.refresh_from_db()
         self.assertEqual(self.massa.quantidade_atual, 5)
+
+
+class ClientesApiTests(APITestCase):
+    def setUp(self):
+        User.objects.create_user('caixa', password='senha123')
+        resp = self.client.post('/api/login/', {'username': 'caixa', 'password': 'senha123'})
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + resp.data['token'])
+
+    def test_cadastrar_buscar_alterar_excluir(self):
+        resp = self.client.post('/api/clientes/', {
+            'nome': '  Maria Souza ', 'telefone': '(11) 98888-7777',
+            'endereco': 'Rua das Flores, 10', 'observacoes': 'Sem cebola',
+        }, format='json')
+        self.assertEqual(resp.status_code, 201, resp.data)
+        self.assertEqual(resp.data['nome'], 'Maria Souza')
+        cliente_id = resp.data['id']
+        self.client.post('/api/clientes/', {'nome': 'João'}, format='json')
+
+        self.assertEqual([c['nome'] for c in self.client.get('/api/clientes/').data], ['João', 'Maria Souza'])
+        self.assertEqual([c['nome'] for c in self.client.get('/api/clientes/', {'busca': '98888'}).data],
+                         ['Maria Souza'])
+
+        resp = self.client.put(f'/api/clientes/{cliente_id}/', {
+            'nome': 'Maria Souza', 'telefone': '', 'endereco': 'Rua Nova, 5', 'observacoes': '',
+        }, format='json')
+        self.assertEqual(resp.data['endereco'], 'Rua Nova, 5')
+
+        self.assertEqual(self.client.delete(f'/api/clientes/{cliente_id}/').status_code, 204)
+        self.assertEqual(len(self.client.get('/api/clientes/').data), 1)
+
+    def test_nome_obrigatorio(self):
+        resp = self.client.post('/api/clientes/', {'nome': '   '}, format='json')
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('nome', resp.data)
