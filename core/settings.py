@@ -138,6 +138,9 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Pasta com o frontend Angular já compilado (gerada por "npm run build" em frontend/)
+FRONTEND_DIR = BASE_DIR / 'frontend' / 'dist' / 'frontend' / 'browser'
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration

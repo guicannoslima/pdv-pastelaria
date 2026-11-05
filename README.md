@@ -57,26 +57,44 @@ python manage.py migrate
 # 5. Crie um usuário administrador
 python manage.py createsuperuser
 
-# 6. Inicie o servidor
+# 6. Inicie o sistema (Windows)
+iniciar.bat
+```
+
+O `iniciar.bat` faz tudo com um único comando (ou um duplo clique):
+
+1. gera a versão pronta do frontend Angular (`npm run build`), instalando as
+   bibliotecas na primeira vez;
+2. aplica as migrações do banco, se houver;
+3. liga o Django e abre o navegador em http://127.0.0.1:8000/.
+
+O próprio Django entrega tudo:
+
+| Endereço          | O que é                                              |
+|-------------------|------------------------------------------------------|
+| `/`               | Sistema em Angular (caixa, vendas do dia, fechamento) |
+| `/api/`           | API REST usada pelo Angular                          |
+| `/admin/`         | Painel administrativo do Django                      |
+| `/antigo/`        | Telas antigas feitas com templates (serão removidas) |
+
+Em Linux/macOS, rode os mesmos passos manualmente:
+
+```bash
+cd frontend && npm install && npm run build && cd ..
 python manage.py runserver
 ```
 
-Acesse:
+## Desenvolvimento do frontend
 
-- Sistema: http://127.0.0.1:8000/
-- Painel administrativo: http://127.0.0.1:8000/admin/
-
-## Frontend (Angular)
-
-Com o Django rodando (`python manage.py runserver`), abra outro terminal:
+Para mexer no Angular e ver as mudanças na hora (sem gerar a versão pronta a
+cada alteração), use dois terminais:
 
 ```bash
-cd frontend
-npm install      # só na primeira vez
-npm start        # inicia o Angular em http://localhost:4200
+python manage.py runserver          # terminal 1: Django (API) na porta 8000
+cd frontend && npm start            # terminal 2: Angular em http://localhost:4200
 ```
 
-O Angular envia os pedidos que começam com `/api` para o Django (porta 8000),
+O Angular envia os pedidos que começam com `/api` para o Django,
 conforme configurado em `frontend/proxy.conf.json`.
 
 ## API
@@ -94,26 +112,19 @@ ser enviado no cabeçalho `Authorization: Token <chave>`.
 | POST   | `/api/vendas/`        | Registra uma venda (`forma_pagamento`, `itens`)  |
 | GET    | `/api/vendas/do-dia/` | Vendas do caixa aberto e o total                 |
 
-Para rodar os testes da API: `python manage.py test api`
+## Testes
+
+```bash
+python manage.py test               # Django (API e entrega do frontend)
+cd frontend && npm test             # Angular
+```
 
 ## Como usar
 
 1. No **admin**, cadastre os **insumos** (estoque) e os **produtos**. Para produtos compostos, adicione os itens da receita.
-2. Na tela inicial, **abra o caixa** informando o valor de abertura.
-3. No **caixa**, adicione os produtos ao carrinho e finalize a venda escolhendo a forma de pagamento.
+2. Entre no sistema com seu usuário e **abra o caixa** informando o valor de abertura.
+3. Em **Nova venda**, busque pelo nome ou código de barras, adicione os produtos ao carrinho e finalize a venda escolhendo a forma de pagamento.
 4. Ao fim do dia, consulte as **vendas do dia** e faça o **fechamento do caixa**.
-
-## Rotas principais
-
-| Rota               | Descrição                         |
-|--------------------|-----------------------------------|
-| `/`                | Página inicial / status do caixa  |
-| `/caixa/`          | Tela de venda (PDV)               |
-| `/produtos/`       | Lista de produtos                 |
-| `/abrir_caixa/`    | Abertura de caixa                 |
-| `/fechar_caixa/`   | Fechamento de caixa               |
-| `/vendas_do_dia/`  | Vendas realizadas no dia          |
-| `/admin/`          | Painel administrativo do Django   |
 
 ## Tecnologias
 
