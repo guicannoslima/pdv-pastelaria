@@ -17,10 +17,11 @@ from rest_framework.response import Response
 
 from clientes.models import Cliente
 from produtos.models import Produto
-from vendas.models import CaixaSessao, ItemVenda, Venda
+from vendas.models import CaixaSessao, ItemVenda, MovimentoCaixa, Venda
 
-from .serializers import (AbrirCaixaSerializer, CaixaSessaoSerializer, ClienteSerializer, FecharCaixaSerializer,
-                          NovaVendaSerializer, ProdutoSerializer, VendaSerializer)
+from .serializers import (AbrirCaixaSerializer, CaixaComResumoSerializer, CaixaSessaoSerializer, ClienteSerializer,
+                          FecharCaixaSerializer, MovimentoCaixaSerializer, NovaVendaSerializer, ProdutoSerializer,
+                          VendaSerializer)
 
 
 def _sessao_aberta():
@@ -86,7 +87,8 @@ class ClienteDetalhe(generics.RetrieveUpdateDestroyAPIView):
 def vendas_do_cliente(request, pk):
     """GET /api/clientes/<id>/vendas/  tudo o que foi vendido para o cliente, com o total."""
     cliente = generics.get_object_or_404(Cliente, pk=pk)
-    vendas = cliente.vendas.filter(status='finalizada').order_by('-data_hora').prefetch_related('itens__produto')
+    vendas = (cliente.vendas.filter(status='finalizada').order_by('-data_hora')
+              .select_related('caixa_sessao').prefetch_related('itens__produto'))
     total = sum((venda.valor_total for venda in vendas), 0)
     return Response({'vendas': VendaSerializer(vendas, many=True).data, 'total': total})
 
@@ -115,6 +117,76 @@ def abrir_caixa(request):
     sessao = CaixaSessao.objects.create(usuario=request.user,
                                         valor_abertura=dados.validated_data['valor_abertura'])
     return Response(CaixaSessaoSerializer(sessao).data, status=status.HTTP_201_CREATED)
+
+
+@api_view(['GET', 'POST'])
+def movimentos_caixa(request):
+    """
+    GET  /api/caixa/movimentos/   sangrias e reforços do caixa aberto e o dinheiro esperado na gaveta
+    POST /api/caixa/movimentos/   registra uma sangria ou um reforço:
+         { "tipo": "sangria", "valor": "50.00", "descricao": "Pagamento do gás" }
+    """
+    sessao = _sessao_aberta()
+    if sessao is None:
+        return Response({'erro': 'Não há caixa aberto.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if request.method == 'POST':
+        dados = MovimentoCaixaSerializer(data=request.data)
+        dados.is_valid(raise_exception=True)
+
+        try:
+            with transaction.atomic():
+                # Trava o caixa enquanto confere o saldo, para duas sangrias ao mesmo tempo não passarem juntas
+                sessao = CaixaSessao.objects.select_for_update().get(pk=sessao.pk)
+                if dados.validated_data['tipo'] == 'sangria':
+                    sessao.conferir_gaveta_apos(dados.validated_data['valor'],
+                                                'Não há dinheiro suficiente no caixa para esta sangria.')
+                dados.save(caixa_sessao=sessao)
+        except ValueError as erro:
+            return Response({'erro': str(erro)}, status=status.HTTP_400_BAD_REQUEST)
+        return _movimentos_do_caixa(sessao, status.HTTP_201_CREATED)
+
+    return _movimentos_do_caixa(sessao)
+
+
+def _movimentos_do_caixa(sessao, status_resposta=status.HTTP_200_OK):
+    """Resposta padrão da tela de sangria/reforço: a lista (com os desfeitos) e o dinheiro na gaveta."""
+    movimentos = sessao.movimentos.order_by('-data_hora')
+    return Response({
+        'movimentos': MovimentoCaixaSerializer(movimentos, many=True).data,
+        'dinheiro_esperado': sessao.dinheiro_esperado(),
+    }, status=status_resposta)
+
+
+@api_view(['POST'])
+def desfazer_movimento(request, pk):
+    """POST /api/caixa/movimentos/<id>/desfazer/  desfaz uma sangria ou um reforço do caixa aberto."""
+    movimento = generics.get_object_or_404(MovimentoCaixa, pk=pk)
+    try:
+        movimento.desfazer()
+    except ValueError as erro:
+        return Response({'erro': str(erro)}, status=status.HTTP_400_BAD_REQUEST)
+    return _movimentos_do_caixa(movimento.caixa_sessao)
+
+
+@api_view(['GET'])
+def listar_caixas(request):
+    """GET /api/caixas/  todos os caixas, do mais novo para o mais antigo, com esperado x contado."""
+    caixas = CaixaSessao.objects.select_related('usuario').order_by('-data_abertura')
+    return Response(CaixaComResumoSerializer(caixas, many=True).data)
+
+
+@api_view(['GET'])
+def detalhe_caixa(request, pk):
+    """GET /api/caixas/<id>/  um caixa com o resumo, as sangrias/reforços e as vendas (inclusive canceladas)."""
+    sessao = generics.get_object_or_404(CaixaSessao.objects.select_related('usuario'), pk=pk)
+    vendas = (sessao.vendas.exclude(status='pendente').order_by('-data_hora')
+              .select_related('cliente', 'caixa_sessao').prefetch_related('itens__produto'))
+    return Response({
+        'sessao': CaixaComResumoSerializer(sessao).data,
+        'movimentos': MovimentoCaixaSerializer(sessao.movimentos.order_by('-data_hora'), many=True).data,
+        'vendas': VendaSerializer(vendas, many=True).data,
+    })
 
 
 @api_view(['POST'])
@@ -183,13 +255,27 @@ def vendas_do_dia(request):
         if data is None:
             return Response({'erro': 'Data inválida. Use o formato AAAA-MM-DD.'},
                             status=status.HTTP_400_BAD_REQUEST)
-        vendas = Venda.objects.filter(status='finalizada', data_hora__date=data)
+        vendas = Venda.objects.filter(data_hora__date=data)
     else:
         sessao = _sessao_aberta()
         if sessao is None:
             return Response({'erro': 'Não há caixa aberto.'}, status=status.HTTP_400_BAD_REQUEST)
-        vendas = sessao.vendas.filter(status='finalizada')
+        vendas = sessao.vendas.all()
 
-    vendas = vendas.order_by('-data_hora').select_related('cliente').prefetch_related('itens__produto')
-    total = sum((venda.valor_total for venda in vendas), 0)
+    # As canceladas também vêm (a tela mostra riscadas), mas não entram no total
+    vendas = (vendas.filter(status__in=['finalizada', 'cancelada']).order_by('-data_hora')
+              .select_related('cliente', 'caixa_sessao').prefetch_related('itens__produto'))
+    total = sum((venda.valor_total for venda in vendas if venda.status == 'finalizada'), 0)
     return Response({'vendas': VendaSerializer(vendas, many=True).data, 'total': total})
+
+
+@api_view(['POST'])
+def cancelar_venda(request, pk):
+    """POST /api/vendas/<id>/cancelar/  desfaz a venda (devolve o estoque). Só no caixa aberto."""
+    venda = generics.get_object_or_404(Venda, pk=pk)
+    try:
+        venda.cancelar_venda()
+    except ValueError as erro:
+        return Response({'erro': str(erro)}, status=status.HTTP_400_BAD_REQUEST)
+    venda.refresh_from_db()
+    return Response(VendaSerializer(venda).data)

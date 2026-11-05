@@ -18,6 +18,14 @@ export class VendasDoDia {
   protected readonly vendas = signal<Venda[]>([]);
   protected readonly total = signal(0);
   protected readonly erro = signal<string | null>(null);
+  /** Avisos do botão Cancelar (não escondem a lista, ao contrário do erro de carregamento) */
+  protected readonly sucesso = signal<string | null>(null);
+  protected readonly erroAcao = signal<string | null>(null);
+  /** id da venda que está sendo cancelada (para desabilitar os botões enquanto isso) */
+  protected readonly cancelando = signal<number | null>(null);
+
+  /** Só as vendas que valem (as canceladas aparecem riscadas, mas não somam) */
+  protected readonly finalizadas = computed(() => this.vendas().filter((v) => v.status === 'finalizada'));
 
   /** Dia escolhido no filtro ('2026-11-03'). Vazio = vendas do caixa aberto. */
   protected readonly data = signal('');
@@ -30,7 +38,7 @@ export class VendasDoDia {
    */
   protected readonly porFormaPagamento = computed(() => {
     const somas = new Map<string, number>();
-    for (const venda of this.vendas()) {
+    for (const venda of this.finalizadas()) {
       const nome = venda.forma_pagamento_display;
       somas.set(nome, (somas.get(nome) ?? 0) + Number(venda.valor_total));
     }
@@ -44,6 +52,8 @@ export class VendasDoDia {
   carregar(): void {
     this.carregando.set(true);
     this.erro.set(null);
+    this.erroAcao.set(null);
+    this.sucesso.set(null);
     this.pdv.vendasDoDia(this.data() || undefined).subscribe({
       next: (resposta) => {
         this.vendas.set(resposta.vendas);
@@ -53,6 +63,30 @@ export class VendasDoDia {
       error: (erro) => {
         this.erro.set(mensagemDeErro(erro));
         this.carregando.set(false);
+      },
+    });
+  }
+
+  /** Desfaz a venda: o estoque volta e ela deixa de contar no caixa */
+  cancelar(venda: Venda): void {
+    if (this.cancelando() !== null) return;
+    const valor = Number(venda.valor_total).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    if (!confirm(`Cancelar a venda nº ${venda.id} (${valor})? O estoque será devolvido.`)) return;
+
+    this.erroAcao.set(null);
+    this.sucesso.set(null);
+    this.cancelando.set(venda.id);
+    this.pdv.cancelarVenda(venda.id).subscribe({
+      next: (cancelada) => {
+        // Troca a venda na lista e tira o valor do total
+        this.vendas.update((vendas) => vendas.map((v) => (v.id === cancelada.id ? cancelada : v)));
+        this.total.update((total) => total - Number(cancelada.valor_total));
+        this.sucesso.set(`Venda nº ${cancelada.id} cancelada. O estoque foi devolvido.`);
+        this.cancelando.set(null);
+      },
+      error: (erro) => {
+        this.erroAcao.set(mensagemDeErro(erro));
+        this.cancelando.set(null);
       },
     });
   }

@@ -62,6 +62,140 @@ class ApiTests(APITestCase):
         self.assertEqual(Decimal(resp.data['diferenca']), Decimal('2.00'))
         self.assertIsNone(self.client.get('/api/caixa/').data['sessao_aberta'])
 
+    def test_sangria_e_reforco(self):
+        url = '/api/caixa/movimentos/'
+        # Sem caixa aberto não dá para movimentar
+        self.assertEqual(self.client.post(url, {'tipo': 'reforco', 'valor': '10.00'}, format='json').status_code, 400)
+
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '100.00'}, format='json')
+        self.client.post('/api/vendas/', {'forma_pagamento': 'dinheiro',
+                                          'itens': [{'produto_id': self.refri.id, 'quantidade': 1}]}, format='json')
+        self.client.post('/api/vendas/', {'forma_pagamento': 'pix',  # Pix não entra na gaveta
+                                          'itens': [{'produto_id': self.refri.id, 'quantidade': 1}]}, format='json')
+
+        resp = self.client.get(url)
+        self.assertEqual(resp.data['movimentos'], [])
+        self.assertEqual(Decimal(resp.data['dinheiro_esperado']), Decimal('106.00'))
+
+        resp = self.client.post(url, {'tipo': 'reforco', 'valor': '20.00', 'descricao': ' Troco '}, format='json')
+        self.assertEqual(resp.status_code, 201, resp.data)
+        self.assertEqual(Decimal(resp.data['dinheiro_esperado']), Decimal('126.00'))
+        self.assertEqual(resp.data['movimentos'][0]['descricao'], 'Troco')
+        self.assertEqual(resp.data['movimentos'][0]['tipo_display'], 'Reforço')
+
+        resp = self.client.post(url, {'tipo': 'sangria', 'valor': '50.00', 'descricao': 'Gás'}, format='json')
+        self.assertEqual(Decimal(resp.data['dinheiro_esperado']), Decimal('76.00'))
+        self.assertEqual(len(resp.data['movimentos']), 2)
+
+        # Sangria maior do que o dinheiro na gaveta, valor zero e tipo errado são recusados
+        resp = self.client.post(url, {'tipo': 'sangria', 'valor': '76.01'}, format='json')
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('R$ 76,00', resp.data['erro'])
+        self.assertEqual(self.client.post(url, {'tipo': 'sangria', 'valor': '0'}, format='json').status_code, 400)
+        self.assertEqual(self.client.post(url, {'tipo': 'saque', 'valor': '1'}, format='json').status_code, 400)
+
+        # O fechamento leva os movimentos em conta: esperado 76, contado 76 -> diferença 0
+        resp = self.client.post('/api/caixa/fechar/', {'valor_informado': '76.00'}, format='json')
+        self.assertEqual(Decimal(resp.data['diferenca']), Decimal('0'))
+
+    def vender(self, forma, produto, quantidade):
+        resp = self.client.post('/api/vendas/', {'forma_pagamento': forma,
+                                                 'itens': [{'produto_id': produto.id, 'quantidade': quantidade}]},
+                                format='json')
+        self.assertEqual(resp.status_code, 201, resp.data)
+        return resp.data
+
+    def test_desfazer_sangria_e_reforco(self):
+        url = '/api/caixa/movimentos/'
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '100.00'}, format='json')
+        sangria = self.client.post(url, {'tipo': 'sangria', 'valor': '30.00'}, format='json').data['movimentos'][0]
+
+        resp = self.client.post(f'{url}{sangria["id"]}/desfazer/')
+        self.assertEqual(resp.status_code, 200, resp.data)
+        self.assertEqual(Decimal(resp.data['dinheiro_esperado']), Decimal('100.00'))
+        self.assertTrue(resp.data['movimentos'][0]['cancelado'])  # continua na lista, marcado como desfeito
+        self.assertEqual(self.client.post(f'{url}{sangria["id"]}/desfazer/').status_code, 400)  # já desfeito
+
+        # Reforço de 50 e sangria de 140: desfazer o reforço deixaria a gaveta negativa
+        reforco = self.client.post(url, {'tipo': 'reforco', 'valor': '50.00'}, format='json').data['movimentos'][0]
+        self.client.post(url, {'tipo': 'sangria', 'valor': '140.00'}, format='json')
+        resp = self.client.post(f'{url}{reforco["id"]}/desfazer/')
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('R$ 10,00', resp.data['erro'])
+
+        # Depois de fechado, nada mais pode ser desfeito
+        self.client.post('/api/caixa/fechar/', {'valor_informado': '10.00'}, format='json')
+        self.assertEqual(self.client.post(f'{url}{reforco["id"]}/desfazer/').status_code, 400)
+
+    def test_cancelar_venda_devolve_estoque(self):
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '10.00'}, format='json')
+        refri = self.vender('pix', self.refri, 2)
+        pastel = self.vender('dinheiro', self.pastel, 3)
+        self.assertTrue(pastel['pode_cancelar'])
+
+        resp = self.client.post(f'/api/vendas/{pastel["id"]}/cancelar/')
+        self.assertEqual(resp.status_code, 200, resp.data)
+        self.assertEqual(resp.data['status'], 'cancelada')
+        self.assertFalse(resp.data['pode_cancelar'])
+        self.massa.refresh_from_db()
+        self.assertEqual(self.massa.quantidade_atual, 5)  # os 3 da receita voltaram
+        self.assertEqual(self.client.post(f'/api/vendas/{pastel["id"]}/cancelar/').status_code, 400)
+
+        self.client.post(f'/api/vendas/{refri["id"]}/cancelar/')
+        self.refri.refresh_from_db()
+        self.assertEqual(self.refri.quantidade_estoque, 10)
+
+        # A tela de vendas mostra as duas canceladas, mas o total é zero
+        resp = self.client.get('/api/vendas/do-dia/')
+        self.assertEqual(len(resp.data['vendas']), 2)
+        self.assertEqual(Decimal(resp.data['total']), Decimal('0'))
+        self.assertEqual(Decimal(self.client.get('/api/caixa/movimentos/').data['dinheiro_esperado']), Decimal('10.00'))
+
+    def test_cancelar_venda_em_dinheiro_sem_dinheiro_na_gaveta(self):
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '0'}, format='json')
+        venda = self.vender('dinheiro', self.refri, 1)  # R$ 6 na gaveta
+        self.client.post('/api/caixa/movimentos/', {'tipo': 'sangria', 'valor': '6.00'}, format='json')
+        resp = self.client.post(f'/api/vendas/{venda["id"]}/cancelar/')
+        self.assertEqual(resp.status_code, 400)
+        self.refri.refresh_from_db()
+        self.assertEqual(self.refri.quantidade_estoque, 9)  # nada foi devolvido
+
+    def test_historico_de_caixas(self):
+        # Caixa 1: abertura 100, venda 12 em dinheiro, 6 no pix, reforço 20, sangria 30 (outra desfeita), contado 100
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '100.00'}, format='json')
+        self.vender('dinheiro', self.pastel, 1)
+        self.vender('pix', self.refri, 1)
+        cancelada = self.vender('dinheiro', self.refri, 1)
+        self.client.post(f'/api/vendas/{cancelada["id"]}/cancelar/')
+        self.client.post('/api/caixa/movimentos/', {'tipo': 'reforco', 'valor': '20.00'}, format='json')
+        self.client.post('/api/caixa/movimentos/', {'tipo': 'sangria', 'valor': '30.00'}, format='json')
+        desfeita = self.client.post('/api/caixa/movimentos/', {'tipo': 'sangria', 'valor': '50.00'},
+                                    format='json').data['movimentos'][0]
+        self.client.post(f'/api/caixa/movimentos/{desfeita["id"]}/desfazer/')
+        self.client.post('/api/caixa/fechar/', {'valor_informado': '100.00'}, format='json')
+        # Caixa 2: aberto
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '50.00'}, format='json')
+
+        resp = self.client.get('/api/caixas/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual([c['status'] for c in resp.data], ['aberto', 'fechado'])  # mais novo primeiro
+        self.assertIsNone(resp.data[0]['resumo']['diferenca'])
+
+        resumo = resp.data[1]['resumo']
+        self.assertEqual(resumo['quantidade_vendas'], 2)
+        self.assertEqual(resumo['vendas_canceladas'], 1)
+        self.assertEqual(Decimal(resumo['total_vendas']), Decimal('18.00'))
+        self.assertEqual(Decimal(resumo['vendas_por_forma']['pix']), Decimal('6.00'))
+        self.assertEqual(Decimal(resumo['reforcos']), Decimal('20.00'))
+        self.assertEqual(Decimal(resumo['sangrias']), Decimal('30.00'))
+        self.assertEqual(Decimal(resumo['dinheiro_esperado']), Decimal('102.00'))  # 100 + 12 + 20 - 30
+        self.assertEqual(Decimal(resumo['diferenca']), Decimal('-2.00'))           # contou 100: faltou 2
+
+        resp = self.client.get(f'/api/caixas/{resp.data[1]["id"]}/')
+        self.assertEqual(len(resp.data['vendas']), 3)
+        self.assertEqual(len(resp.data['movimentos']), 3)
+        self.assertEqual(self.client.get('/api/caixas/9999/').status_code, 404)
+
     def test_vendas_de_um_dia_qualquer(self):
         from datetime import datetime, timedelta
         from zoneinfo import ZoneInfo
@@ -84,8 +218,10 @@ class ApiTests(APITestCase):
 
         resp = self.client.get('/api/vendas/do-dia/', {'data': '2026-11-03'})
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(len(resp.data['vendas']), 2)
+        # A cancelada vem na lista (a tela mostra riscada), mas fica fora do total
+        self.assertEqual(len(resp.data['vendas']), 3)
         self.assertEqual(Decimal(resp.data['total']), Decimal('15.00'))
+        self.assertFalse(any(v['pode_cancelar'] for v in resp.data['vendas']))  # caixa fechado
 
         # Funciona mesmo sem caixa aberto
         self.assertEqual(len(self.client.get('/api/vendas/do-dia/', {'data': '2026-11-04'}).data['vendas']), 1)

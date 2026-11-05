@@ -3,7 +3,8 @@ import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import {
-  CaixaSessao, FormaPagamento, ItemCarrinho, Produto, ResultadoFechamento, SituacaoCaixa, Venda, VendasDoDia,
+  CaixaComResumo, CaixaSessao, DetalheCaixa, FormaPagamento, ItemCarrinho, MovimentosDoCaixa, Produto,
+  ResultadoFechamento, SituacaoCaixa, TipoMovimento, Venda, VendasDoDia,
 } from '../models';
 
 /**
@@ -24,6 +25,35 @@ export class Pdv {
 
   abrirCaixa(valorAbertura: number): Observable<CaixaSessao> {
     return this.http.post<CaixaSessao>('/api/caixa/abrir/', { valor_abertura: valorAbertura });
+  }
+
+  /** Sangrias e reforços do caixa aberto, com o dinheiro esperado na gaveta */
+  movimentosCaixa(): Observable<MovimentosDoCaixa> {
+    return this.http.get<MovimentosDoCaixa>('/api/caixa/movimentos/');
+  }
+
+  /** Registra uma sangria ou um reforço; a resposta já vem com a lista atualizada */
+  registrarMovimento(tipo: TipoMovimento, valor: number, descricao: string): Observable<MovimentosDoCaixa> {
+    return this.http.post<MovimentosDoCaixa>('/api/caixa/movimentos/', { tipo, valor, descricao });
+  }
+
+  /** Desfaz uma sangria ou um reforço do caixa aberto */
+  desfazerMovimento(id: number): Observable<MovimentosDoCaixa> {
+    return this.http.post<MovimentosDoCaixa>(`/api/caixa/movimentos/${id}/desfazer/`, {});
+  }
+
+  /** Cancela uma venda do caixa aberto (o estoque volta) */
+  cancelarVenda(id: number): Observable<Venda> {
+    return this.http.post<Venda>(`/api/vendas/${id}/cancelar/`, {});
+  }
+
+  /** Todos os caixas, do mais novo para o mais antigo, com esperado x contado */
+  listarCaixas(): Observable<CaixaComResumo[]> {
+    return this.http.get<CaixaComResumo[]>('/api/caixas/');
+  }
+
+  detalheCaixa(id: number): Observable<DetalheCaixa> {
+    return this.http.get<DetalheCaixa>(`/api/caixas/${id}/`);
   }
 
   fecharCaixa(valorInformado: number): Observable<ResultadoFechamento> {

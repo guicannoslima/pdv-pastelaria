@@ -251,15 +251,25 @@ class Command(BaseCommand):
 
             CaixaSessao.objects.filter(pk=caixa.pk).update(data_abertura=abertura)
 
+            # Alguns dias com reforço de troco no começo e sangria no meio do dia
+            if self.sorteio.random() < 0.5:
+                self.movimento(caixa, 'reforco', '50.00', 'Troco', abertura + timedelta(minutes=5))
+            if dias_atras > 0 and self.sorteio.random() < 0.6:
+                self.movimento(caixa, 'sangria', '80.00', 'Depósito no banco', abertura + timedelta(hours=3))
+
             if dias_atras > 0:
                 # Fecha com uma pequena diferença às vezes (sobra ou falta), para testar o relatório
                 caixa.refresh_from_db()
-                esperado = caixa.valor_abertura + sum(
-                    (v.valor_total for v in caixa.vendas.filter(forma_pagamento='dinheiro')), Decimal('0'))
+                esperado = caixa.dinheiro_esperado()
                 diferenca = Decimal(self.sorteio.choice(['0', '0', '0', '2.00', '-1.50', '-5.00']))
                 caixa.fechar_caixa(esperado + diferenca)
                 # 24h UTC = 21h em Brasília
                 CaixaSessao.objects.filter(pk=caixa.pk).update(data_fechamento=dia + timedelta(hours=24))
+
+    def movimento(self, caixa, tipo, valor, descricao, quando):
+        movimento = MovimentoCaixa.objects.create(caixa_sessao=caixa, tipo=tipo, valor=Decimal(valor),
+                                                  descricao=descricao)
+        MovimentoCaixa.objects.filter(pk=movimento.pk).update(data_hora=quando)
 
     def item(self, venda, produto, quantidade):
         ItemVenda.objects.create(venda=venda, produto=produto, quantidade=quantidade,

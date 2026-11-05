@@ -6,6 +6,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { vi } from 'vitest';
+
 import { VendasDoDia } from './vendas-do-dia';
 
 function venda(id: number, forma: string, display: string, valor: string) {
@@ -77,6 +79,40 @@ describe('VendasDoDia', () => {
     const atual = http.expectOne((p) => p.url === '/api/vendas/do-dia/');
     expect(atual.request.params.has('data')).toBe(false);
     atual.flush({ vendas: [], total: '0' });
+  });
+
+  it('cancela uma venda do caixa aberto, risca na lista e tira do total', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fixture = TestBed.createComponent(VendasDoDia);
+    http.expectOne('/api/vendas/do-dia/').flush({
+      vendas: [{ ...venda(1, 'pix', 'Pix', '16.00'), pode_cancelar: true },
+               { ...venda(2, 'dinheiro', 'Dinheiro', '8.00'), pode_cancelar: true }],
+      total: '24.00',
+    });
+    await fixture.whenStable();
+    const tela: any = fixture.componentInstance;
+
+    tela.cancelar(tela.vendas()[0]);
+    const pedido = http.expectOne('/api/vendas/1/cancelar/');
+    expect(pedido.request.method).toBe('POST');
+    pedido.flush({ ...venda(1, 'pix', 'Pix', '16.00'), status: 'cancelada', pode_cancelar: false });
+    await fixture.whenStable();
+
+    expect(tela.total()).toBe(8);
+    expect(tela.porFormaPagamento()).toEqual([{ nome: 'Dinheiro', valor: 8 }]);
+    const elemento: HTMLElement = fixture.nativeElement;
+    expect(elemento.querySelectorAll('tr.cancelada').length).toBe(1);
+    expect(elemento.textContent).toContain('Venda nº 1 cancelada');
+    expect(elemento.textContent).toContain('1 cancelada(s)');
+  });
+
+  it('não mostra o botão Cancelar em vendas de caixa fechado', async () => {
+    const fixture = TestBed.createComponent(VendasDoDia);
+    http.expectOne('/api/vendas/do-dia/').flush({
+      vendas: [{ ...venda(1, 'pix', 'Pix', '16.00'), pode_cancelar: false }], total: '16.00',
+    });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).not.toContain('Cancelar');
   });
 
   it('mostra o aviso do Django quando não há caixa aberto', async () => {

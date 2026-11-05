@@ -1,0 +1,108 @@
+<app-abas-caixa />
+
+<a routerLink="/controle-caixa/historico" class="voltar">‹ Voltar para o histórico</a>
+
+@if (carregando()) {
+  <p>Carregando...</p>
+} @else if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+} @else if (detalhe(); as d) {
+  <h2>
+    Caixa nº {{ d.sessao.id }}
+    <span class="etiqueta" [class]="d.sessao.status">{{ d.sessao.status === 'aberto' ? 'Aberto' : 'Fechado' }}</span>
+  </h2>
+  <p class="dica">
+    Aberto por <strong>{{ d.sessao.usuario }}</strong> em {{ d.sessao.data_abertura | date: 'dd/MM/yyyy HH:mm' }}
+    @if (d.sessao.data_fechamento) {
+      · fechado em {{ d.sessao.data_fechamento | date: 'dd/MM/yyyy HH:mm' }}
+    }
+  </p>
+  @if (d.sessao.status === 'aberto') {
+    <p><a routerLink="/controle-caixa">Este é o caixa aberto: ir para o Caixa atual para fazer sangria, reforço ou fechar.</a></p>
+  }
+
+  <div class="layout">
+    <section class="cartao">
+      <h3>Dinheiro da gaveta</h3>
+      <app-conferencia-caixa [sessao]="d.sessao" [resumo]="d.sessao.resumo" />
+    </section>
+
+    <section class="cartao">
+      <h3>Vendas</h3>
+      <dl>
+        @for (forma of porForma(); track forma.nome) {
+          <dt>{{ forma.nome }}</dt>
+          <dd>{{ forma.valor | currency: 'BRL' }}</dd>
+        }
+        <dt class="total">Total</dt>
+        <dd class="total">{{ d.sessao.resumo.total_vendas | currency: 'BRL' }}</dd>
+      </dl>
+      <p class="dica">
+        {{ d.sessao.resumo.quantidade_vendas }} venda(s)
+        @if (d.sessao.resumo.vendas_canceladas) {
+          · {{ d.sessao.resumo.vendas_canceladas }} cancelada(s)
+        }
+      </p>
+    </section>
+  </div>
+
+  <section class="cartao">
+    <h3>Sangrias e reforços</h3>
+    @if (d.movimentos.length) {
+      <div class="rolagem">
+        <table>
+          <thead><tr><th>Hora</th><th>Tipo</th><th>Motivo</th><th class="valor">Valor</th><th></th></tr></thead>
+          <tbody>
+            @for (m of d.movimentos; track m.id) {
+              <tr [class.desfeito]="m.cancelado">
+                <td>{{ m.data_hora | date: 'dd/MM HH:mm' }}</td>
+                <td><span class="etiqueta" [class]="m.tipo">{{ m.tipo_display }}</span></td>
+                <td>{{ m.descricao || '—' }}</td>
+                <td class="valor">{{ m.tipo === 'sangria' ? '−' : '+' }} {{ m.valor | currency: 'BRL' }}</td>
+                <td class="valor">
+                  @if (m.cancelado) {
+                    <span class="etiqueta neutra">Desfeito</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="dica">Nenhuma sangria ou reforço.</p>
+    }
+  </section>
+
+  <section class="cartao">
+    <h3>Vendas do caixa</h3>
+    @if (d.vendas.length) {
+      <div class="rolagem">
+        <table>
+          <thead>
+            <tr><th>Hora</th><th>Nº</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th class="valor">Valor</th></tr>
+          </thead>
+          <tbody>
+            @for (v of d.vendas; track v.id) {
+              <tr [class.desfeito]="v.status === 'cancelada'">
+                <td>{{ v.data_hora | date: 'dd/MM HH:mm' }}</td>
+                <td>{{ v.id }}</td>
+                <td>{{ v.cliente_nome || '—' }}</td>
+                <td class="itens">{{ resumoItens(v) }}</td>
+                <td>{{ v.forma_pagamento_display }}</td>
+                <td class="valor">
+                  {{ v.valor_total | currency: 'BRL' }}
+                  @if (v.status === 'cancelada') {
+                    <span class="etiqueta neutra">Cancelada</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="dica">Nenhuma venda neste caixa.</p>
+    }
+  </section>
+}

@@ -18,23 +18,61 @@ class CaixaSessao(models.Model):
     data_fechamento = models.DateTimeField(blank=True, null=True)
     status = models.CharField(max_length=7, choices=STATUS_CHOICES, default='aberto')
 
+    def resumo(self):
+        """
+        Números do caixa para conferência. Vendas canceladas e movimentos
+        desfeitos não entram na conta.
+
+        dinheiro_esperado = abertura + vendas em dinheiro + reforços - sangrias
+        diferenca         = contado no fechamento - esperado (só em caixa fechado;
+                            positivo = sobrou, negativo = faltou)
+        """
+        zero = Decimal('0')
+        finalizadas = self.vendas.filter(status='finalizada')
+        por_forma = {forma: zero for forma, _nome in Venda.FORMA_PAGAMENTO_CHOICES}
+        for linha in finalizadas.values('forma_pagamento').annotate(total=models.Sum('valor_total')):
+            por_forma[linha['forma_pagamento']] = linha['total']
+
+        movimentos = self.movimentos.filter(cancelado=False)
+        reforcos = movimentos.filter(tipo='reforco').aggregate(t=models.Sum('valor'))['t'] or zero
+        sangrias = movimentos.filter(tipo='sangria').aggregate(t=models.Sum('valor'))['t'] or zero
+
+        esperado = self.valor_abertura + por_forma['dinheiro'] + reforcos - sangrias
+        diferenca = None
+        if self.status == 'fechado' and self.valor_fechamento is not None:
+            diferenca = self.valor_fechamento - esperado
+
+        return {
+            'quantidade_vendas': finalizadas.count(),
+            'vendas_canceladas': self.vendas.filter(status='cancelada').count(),
+            'total_vendas': sum(por_forma.values(), zero),
+            'vendas_por_forma': por_forma,
+            'reforcos': reforcos,
+            'sangrias': sangrias,
+            'dinheiro_esperado': esperado,
+            'diferenca': diferenca,
+        }
+
+    def dinheiro_esperado(self):
+        """Quanto deveria ter em dinheiro na gaveta agora (ver resumo)."""
+        return self.resumo()['dinheiro_esperado']
+
+    def conferir_gaveta_apos(self, retirada, mensagem):
+        """
+        Impede que uma ação deixe a gaveta "negativa" (ex.: desfazer um reforço
+        cujo dinheiro já saiu numa sangria).
+        """
+        disponivel = self.dinheiro_esperado()
+        if retirada > disponivel:
+            disponivel_texto = f'{disponivel:.2f}'.replace('.', ',')
+            raise ValueError(f'{mensagem} Dinheiro na gaveta: R$ {disponivel_texto}')
+
     def fechar_caixa(self, valor_informado):
         with transaction.atomic():
             if self.status == 'fechado':
                 raise ValueError('O caixa já está fechado.')
 
-            total_esperado = self.valor_abertura
-
-            for venda in self.vendas.filter(forma_pagamento='dinheiro', status='finalizada'):
-                total_esperado += venda.valor_total
-
-            for movimento in self.movimentos.all():
-                if movimento.tipo == 'reforco':
-                    total_esperado += movimento.valor
-                elif movimento.tipo == 'sangria':
-                    total_esperado -= movimento.valor
-
-            diferenca = valor_informado - total_esperado
+            diferenca = valor_informado - self.dinheiro_esperado()
 
             self.valor_fechamento = valor_informado
             self.data_fechamento = timezone.now()
@@ -75,9 +113,43 @@ class Venda(models.Model):
     forma_pagamento = models.CharField(max_length=8, choices=FORMA_PAGAMENTO_CHOICES)
     valor_total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     data_hora = models.DateTimeField(auto_now_add=True)
+    cancelada_em = models.DateTimeField(blank=True, null=True)
 
     def __str__(self):
         return f'Venda {self.id} - R$ {self.valor_total}'
+
+    def cancelar_venda(self):
+        """
+        Desfaz a venda: devolve o estoque (do produto ou dos insumos da receita)
+        e marca como cancelada. A venda não é apagada, para ficar no histórico.
+        Só vale para vendas do caixa aberto: caixa fechado já foi conferido.
+        """
+        with transaction.atomic():
+            # Relê travando a linha, para dois cliques seguidos não devolverem o estoque duas vezes
+            venda = Venda.objects.select_for_update().select_related('caixa_sessao').get(pk=self.pk)
+            if venda.status != 'finalizada':
+                raise ValueError('Só é possível cancelar uma venda finalizada.')
+            if venda.caixa_sessao.status != 'aberto':
+                raise ValueError('Esta venda é de um caixa já fechado e não pode mais ser cancelada.')
+            if venda.forma_pagamento == 'dinheiro':
+                venda.caixa_sessao.conferir_gaveta_apos(
+                    venda.valor_total, 'Não há dinheiro suficiente na gaveta para devolver esta venda.')
+
+            for item in venda.itens.select_related('produto'):
+                produto = item.produto
+                if produto.tipo == 'simples':
+                    produto.quantidade_estoque = (produto.quantidade_estoque or 0) + item.quantidade
+                    produto.save(update_fields=['quantidade_estoque'])
+                elif produto.tipo == 'composto':
+                    for receita_item in produto.receita.select_related('insumo'):
+                        insumo = receita_item.insumo
+                        insumo.quantidade_atual += receita_item.quantidade_necessaria * item.quantidade
+                        insumo.save(update_fields=['quantidade_atual'])
+
+            venda.status = 'cancelada'
+            venda.cancelada_em = timezone.now()
+            venda.save(update_fields=['status', 'cancelada_em'])
+            self.status, self.cancelada_em = venda.status, venda.cancelada_em
 
     def finalizar_venda(self):
         with transaction.atomic():
@@ -146,9 +218,30 @@ class MovimentoCaixa(models.Model):
     valor = models.DecimalField(max_digits=10, decimal_places=2)
     descricao = models.CharField(max_length=200, blank=True)
     data_hora = models.DateTimeField(auto_now_add=True)
+    # Movimento desfeito: continua no histórico, mas não entra na conta da gaveta
+    cancelado = models.BooleanField(default=False)
+    cancelado_em = models.DateTimeField(blank=True, null=True)
 
     def __str__(self):
         return f'{self.tipo} - R$ {self.valor}'
+
+    def desfazer(self):
+        """Desfaz a sangria ou o reforço (só no caixa aberto)."""
+        with transaction.atomic():
+            movimento = MovimentoCaixa.objects.select_for_update().select_related('caixa_sessao').get(pk=self.pk)
+            if movimento.cancelado:
+                raise ValueError('Este movimento já foi desfeito.')
+            if movimento.caixa_sessao.status != 'aberto':
+                raise ValueError('Este movimento é de um caixa já fechado e não pode mais ser desfeito.')
+            if movimento.tipo == 'reforco':
+                # Desfazer um reforço tira o dinheiro de volta da gaveta
+                movimento.caixa_sessao.conferir_gaveta_apos(
+                    movimento.valor, 'Não dá para desfazer este reforço: o dinheiro já saiu da gaveta.')
+
+            movimento.cancelado = True
+            movimento.cancelado_em = timezone.now()
+            movimento.save(update_fields=['cancelado', 'cancelado_em'])
+            self.cancelado, self.cancelado_em = movimento.cancelado, movimento.cancelado_em
 
     class Meta: 
         verbose_name = 'Movimento de Caixa'

@@ -21,6 +21,13 @@
   </div>
 </div>
 
+@if (sucesso()) {
+  <p class="sucesso">{{ sucesso() }}</p>
+}
+@if (erroAcao()) {
+  <p class="erro">{{ erroAcao() }}</p>
+}
+
 @if (carregando()) {
   <p>Carregando...</p>
 } @else if (erro()) {
@@ -38,7 +45,12 @@
     <div class="cartao bloco total">
       <span>Total</span>
       <strong>{{ total() | currency: 'BRL' }}</strong>
-      <small>{{ vendas().length }} venda(s)</small>
+      <small>
+        {{ finalizadas().length }} venda(s)
+        @if (vendas().length > finalizadas().length) {
+          · {{ vendas().length - finalizadas().length }} cancelada(s)
+        }
+      </small>
     </div>
     @for (forma of porFormaPagamento(); track forma.nome) {
       <div class="cartao bloco">
@@ -51,17 +63,27 @@
   <section class="cartao">
     <table>
       <thead>
-        <tr><th>Hora</th><th>Nº</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th class="valor">Valor</th></tr>
+        <tr><th>Hora</th><th>Nº</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th class="valor">Valor</th><th></th></tr>
       </thead>
       <tbody>
         @for (venda of vendas(); track venda.id) {
-          <tr>
+          <tr [class.cancelada]="venda.status === 'cancelada'">
             <td>{{ venda.data_hora | date: 'HH:mm' }}</td>
             <td>{{ venda.id }}</td>
             <td>{{ venda.cliente_nome || '—' }}</td>
             <td>{{ resumoItens(venda) }}</td>
             <td>{{ venda.forma_pagamento_display }}</td>
             <td class="valor">{{ venda.valor_total | currency: 'BRL' }}</td>
+            <td class="acao">
+              @if (venda.status === 'cancelada') {
+                <span class="etiqueta">Cancelada</span>
+              } @else if (venda.pode_cancelar) {
+                <!-- Só vendas do caixa aberto podem ser canceladas -->
+                <button type="button" class="botao-pequeno" (click)="cancelar(venda)" [disabled]="cancelando() !== null">
+                  {{ cancelando() === venda.id ? 'Cancelando...' : 'Cancelar' }}
+                </button>
+              }
+            </td>
           </tr>
         }
       </tbody>

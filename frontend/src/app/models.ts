@@ -44,6 +44,9 @@ export interface Venda {
   valor_total: string;
   cliente: number | null; // null = venda sem cliente
   cliente_nome: string | null;
+  caixa_sessao: number;
+  cancelada_em: string | null;
+  pode_cancelar: boolean; // finalizada e do caixa aberto
   itens: ItemVenda[];
 }
 
@@ -56,6 +59,49 @@ export interface VendasDoDia {
 export interface ComprasDoCliente {
   vendas: Venda[];
   total: string;
+}
+
+export type TipoMovimento = 'sangria' | 'reforco';
+
+/** Sangria (tira dinheiro da gaveta) ou reforço (coloca dinheiro na gaveta) */
+export interface MovimentoCaixa {
+  id: number;
+  tipo: TipoMovimento;
+  tipo_display: string;
+  valor: string;
+  descricao: string;
+  data_hora: string;
+  cancelado: boolean; // desfeito: continua na lista, mas não conta na gaveta
+  cancelado_em: string | null;
+}
+
+/** Resposta de /api/caixa/movimentos/ */
+export interface MovimentosDoCaixa {
+  movimentos: MovimentoCaixa[];
+  dinheiro_esperado: string; // abertura + vendas em dinheiro + reforços - sangrias
+}
+
+/** Números de um caixa para conferência (vendas canceladas e movimentos desfeitos ficam de fora) */
+export interface ResumoCaixa {
+  quantidade_vendas: number;
+  vendas_canceladas: number;
+  total_vendas: string;
+  vendas_por_forma: Record<FormaPagamento, string>;
+  reforcos: string;
+  sangrias: string;
+  dinheiro_esperado: string; // abertura + vendas em dinheiro + reforços - sangrias
+  diferenca: string | null; // contado - esperado (só em caixa fechado)
+}
+
+export interface CaixaComResumo extends CaixaSessao {
+  resumo: ResumoCaixa;
+}
+
+/** Resposta de /api/caixas/<id>/ */
+export interface DetalheCaixa {
+  sessao: CaixaComResumo;
+  movimentos: MovimentoCaixa[];
+  vendas: Venda[];
 }
 
 export interface ResultadoFechamento {

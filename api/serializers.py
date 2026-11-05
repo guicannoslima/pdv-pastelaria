@@ -8,7 +8,7 @@ from rest_framework import serializers
 
 from clientes.models import Cliente
 from produtos.models import Produto
-from vendas.models import CaixaSessao, ItemVenda, Venda
+from vendas.models import CaixaSessao, ItemVenda, MovimentoCaixa, Venda
 
 
 class ProdutoSerializer(serializers.ModelSerializer):
@@ -39,6 +39,20 @@ class CaixaSessaoSerializer(serializers.ModelSerializer):
                   'valor_fechamento', 'data_fechamento']
 
 
+class MovimentoCaixaSerializer(serializers.ModelSerializer):
+    """Sangria (tira dinheiro da gaveta) ou reforço (coloca dinheiro na gaveta)."""
+    tipo_display = serializers.CharField(source='get_tipo_display', read_only=True)
+    valor = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
+
+    class Meta:
+        model = MovimentoCaixa
+        fields = ['id', 'tipo', 'tipo_display', 'valor', 'descricao', 'data_hora', 'cancelado', 'cancelado_em']
+        read_only_fields = ['data_hora', 'cancelado', 'cancelado_em']
+
+    def validate_descricao(self, valor):
+        return valor.strip()
+
+
 class ItemVendaSerializer(serializers.ModelSerializer):
     produto_nome = serializers.CharField(source='produto.nome', read_only=True)
 
@@ -52,11 +66,39 @@ class VendaSerializer(serializers.ModelSerializer):
     forma_pagamento_display = serializers.CharField(source='get_forma_pagamento_display', read_only=True)
     # default=None: se a venda não tem cliente, manda null em vez de dar erro
     cliente_nome = serializers.CharField(source='cliente.nome', read_only=True, default=None)
+    # true quando a venda ainda pode ser cancelada (finalizada e do caixa aberto)
+    pode_cancelar = serializers.SerializerMethodField()
 
     class Meta:
         model = Venda
         fields = ['id', 'data_hora', 'status', 'forma_pagamento', 'forma_pagamento_display',
-                  'valor_total', 'cliente', 'cliente_nome', 'itens']
+                  'valor_total', 'cliente', 'cliente_nome', 'caixa_sessao', 'cancelada_em', 'pode_cancelar', 'itens']
+
+    def get_pode_cancelar(self, venda):
+        return venda.status == 'finalizada' and venda.caixa_sessao.status == 'aberto'
+
+
+class ResumoCaixaSerializer(serializers.Serializer):
+    """Números do caixa (CaixaSessao.resumo) para conferência."""
+    quantidade_vendas = serializers.IntegerField()
+    vendas_canceladas = serializers.IntegerField()
+    total_vendas = serializers.DecimalField(max_digits=12, decimal_places=2)
+    vendas_por_forma = serializers.DictField(child=serializers.DecimalField(max_digits=12, decimal_places=2))
+    reforcos = serializers.DecimalField(max_digits=12, decimal_places=2)
+    sangrias = serializers.DecimalField(max_digits=12, decimal_places=2)
+    dinheiro_esperado = serializers.DecimalField(max_digits=12, decimal_places=2)
+    diferenca = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+
+
+class CaixaComResumoSerializer(CaixaSessaoSerializer):
+    """Caixa + resumo, usado no histórico de caixas."""
+    resumo = serializers.SerializerMethodField()
+
+    class Meta(CaixaSessaoSerializer.Meta):
+        fields = CaixaSessaoSerializer.Meta.fields + ['resumo']
+
+    def get_resumo(self, sessao):
+        return ResumoCaixaSerializer(sessao.resumo()).data
 
 
 # ---- Dados que o Angular envia (entrada) ----

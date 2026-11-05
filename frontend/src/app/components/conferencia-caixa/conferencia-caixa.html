@@ -1,0 +1,40 @@
+<table class="conta" aria-label="Conferência do dinheiro da gaveta">
+  <tbody>
+    <tr>
+      <th scope="row">Abertura</th>
+      <td>{{ sessao().valor_abertura | currency: 'BRL' }}</td>
+    </tr>
+    <tr>
+      <th scope="row">+ Vendas em dinheiro</th>
+      <td>{{ resumo().vendas_por_forma.dinheiro | currency: 'BRL' }}</td>
+    </tr>
+    <tr>
+      <th scope="row">+ Reforços</th>
+      <td>{{ resumo().reforcos | currency: 'BRL' }}</td>
+    </tr>
+    <tr>
+      <th scope="row">− Sangrias</th>
+      <td>{{ resumo().sangrias | currency: 'BRL' }}</td>
+    </tr>
+    <tr class="esperado">
+      <th scope="row">= Deve ter na gaveta</th>
+      <td>{{ resumo().dinheiro_esperado | currency: 'BRL' }}</td>
+    </tr>
+    @if (sessao().status === 'fechado') {
+      <tr>
+        <th scope="row">Contado no fechamento</th>
+        <td>{{ sessao().valor_fechamento | currency: 'BRL' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (diferenca() !== null) {
+  @if (diferenca()! > 0) {
+    <p class="resultado sobra">Sobrou {{ diferenca() | currency: 'BRL' }}</p>
+  } @else if (diferenca()! < 0) {
+    <p class="resultado falta">Faltou {{ -diferenca()! | currency: 'BRL' }}</p>
+  } @else {
+    <p class="resultado certo">Bateu certinho</p>
+  }
+}

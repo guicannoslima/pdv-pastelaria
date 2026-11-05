@@ -80,3 +80,28 @@ td {
   text-align: right;
   white-space: nowrap;
 }
+
+.acao {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.botao-pequeno {
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+/* Venda cancelada: riscada e apagada, mas continua na lista */
+tr.cancelada td {
+  color: #999;
+  text-decoration: line-through;
+}
+
+.etiqueta {
+  display: inline-block; /* não herda o risco da linha */
+  font-size: 13px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eee;
+  color: #555;
+}

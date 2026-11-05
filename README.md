@@ -109,6 +109,13 @@ ser enviado no cabeçalho `Authorization: Token <chave>`.
 | GET    | `/api/caixa/`         | Caixa aberto e último caixa fechado              |
 | POST   | `/api/caixa/abrir/`   | Abre o caixa (`valor_abertura`)                  |
 | POST   | `/api/caixa/fechar/`  | Fecha o caixa (`valor_informado`)                |
+| GET    | `/api/caixa/movimentos/` | Sangrias/reforços do caixa aberto e o dinheiro esperado na gaveta |
+| POST   | `/api/caixa/movimentos/` | Registra sangria ou reforço (`tipo`, `valor`, `descricao`) |
+| POST   | `/api/caixa/movimentos/<id>/desfazer/` | Desfaz uma sangria/reforço (só no caixa aberto) |
+| GET    | `/api/caixas/`        | Todos os caixas com esperado, contado e diferença |
+| GET    | `/api/caixas/<id>/`   | Um caixa: resumo, sangrias/reforços e vendas     |
+| POST   | `/api/vendas/<id>/cancelar/` | Cancela uma venda do caixa aberto e devolve o estoque |
+| GET    | `/api/vendas/do-dia/?data=AAAA-MM-DD` | Vendas de um dia qualquer (de qualquer caixa) |
 | POST   | `/api/vendas/`        | Registra uma venda (`forma_pagamento`, `itens`)  |
 | GET    | `/api/vendas/do-dia/` | Vendas do caixa aberto e o total                 |
 

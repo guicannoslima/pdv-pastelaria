@@ -1,0 +1,81 @@
+<app-abas-caixa />
+
+@if (carregando()) {
+  <p>Carregando...</p>
+} @else if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+} @else if (!caixas().length) {
+  <p class="cartao">Nenhum caixa foi aberto ainda.</p>
+} @else {
+  @if (totais().fechados) {
+    <div class="resumo">
+      <div class="cartao bloco">
+        <span>Caixas fechados</span>
+        <strong>{{ totais().fechados }}</strong>
+        <small>{{ totais().certos }} bateram certinho</small>
+      </div>
+      <div class="cartao bloco">
+        <span>Total que sobrou</span>
+        <strong class="texto-sobra">{{ totais().sobras | currency: 'BRL' }}</strong>
+      </div>
+      <div class="cartao bloco">
+        <span>Total que faltou</span>
+        <strong class="texto-falta">{{ totais().faltas | currency: 'BRL' }}</strong>
+      </div>
+    </div>
+  }
+
+  <section class="cartao">
+    <div class="rolagem">
+      <table>
+        <thead>
+          <tr>
+            <th>Nº</th>
+            <th>Situação</th>
+            <th>Abertura</th>
+            <th>Fechamento</th>
+            <th>Operador</th>
+            <th class="valor">Vendas</th>
+            <th class="valor">Deve ter na gaveta</th>
+            <th class="valor">Contado</th>
+            <th class="valor">Diferença</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of caixas(); track c.id) {
+            <tr>
+              <td>{{ c.id }}</td>
+              <td>
+                <span class="etiqueta" [class]="c.status">{{ c.status === 'aberto' ? 'Aberto' : 'Fechado' }}</span>
+              </td>
+              <td>{{ c.data_abertura | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ c.data_fechamento ? (c.data_fechamento | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+              <td>{{ c.usuario }}</td>
+              <td class="valor">
+                {{ c.resumo.total_vendas | currency: 'BRL' }}
+                <small>{{ c.resumo.quantidade_vendas }} venda(s)</small>
+              </td>
+              <td class="valor">{{ c.resumo.dinheiro_esperado | currency: 'BRL' }}</td>
+              <td class="valor">{{ c.valor_fechamento !== null ? (c.valor_fechamento | currency: 'BRL') : '—' }}</td>
+              <td class="valor">
+                @if (c.resumo.diferenca === null) {
+                  —
+                } @else {
+                  <span class="etiqueta" [class]="classeDiferenca(c)">
+                    @switch (classeDiferenca(c)) {
+                      @case ('sobra') { Sobrou {{ numero(c.resumo.diferenca) | currency: 'BRL' }} }
+                      @case ('falta') { Faltou {{ -numero(c.resumo.diferenca) | currency: 'BRL' }} }
+                      @default { Certo }
+                    }
+                  </span>
+                }
+              </td>
+              <td class="valor"><a [routerLink]="['/controle-caixa', c.id]">Ver</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
