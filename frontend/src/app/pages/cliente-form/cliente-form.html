@@ -1,0 +1,45 @@
+<section class="cartao">
+  <h2>{{ id() ? 'Alterar cliente' : 'Cadastro de cliente' }}</h2>
+
+  @if (erro()) {
+    <p class="erro">{{ erro() }}</p>
+  }
+
+  @if (carregando()) {
+    <p>Carregando...</p>
+  } @else {
+    <form (ngSubmit)="salvar()">
+      <label>
+        Nome *
+        <input name="nome" [ngModel]="formulario().nome" (ngModelChange)="alterarCampo('nome', $event)"
+               maxlength="150" required autofocus />
+      </label>
+
+      <label>
+        Telefone
+        <input name="telefone" type="tel" placeholder="(11) 99999-9999" [ngModel]="formulario().telefone"
+               (ngModelChange)="alterarCampo('telefone', $event)" maxlength="20" />
+      </label>
+
+      <label>
+        Endereço
+        <input name="endereco" placeholder="Rua, número, bairro" [ngModel]="formulario().endereco"
+               (ngModelChange)="alterarCampo('endereco', $event)" maxlength="255" />
+      </label>
+
+      <label>
+        Observações
+        <textarea name="observacoes" rows="4" placeholder="Ex.: prefere sem cebola, ponto de referência..."
+                  [ngModel]="formulario().observacoes" (ngModelChange)="alterarCampo('observacoes', $event)"></textarea>
+      </label>
+
+      <div class="botoes">
+        <button type="submit" class="botao-principal" [disabled]="salvando()">
+          {{ salvando() ? 'Salvando...' : id() ? 'Salvar alterações' : 'Cadastrar' }}
+        </button>
+        <!-- Cancelar volta para a pesquisa (mostrando o cliente, se estava alterando) -->
+        <a routerLink="/clientes" [queryParams]="id() ? { id: id() } : {}" class="botao-link">Cancelar</a>
+      </div>
+    </form>
+  }
+</section>

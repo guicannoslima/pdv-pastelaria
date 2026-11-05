@@ -1,0 +1,105 @@
+.titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.titulo h2 {
+  margin: 0;
+}
+
+/* Lista à esquerda e dados à direita; no celular, um embaixo do outro */
+.grade {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 1.2fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .grade {
+    grid-template-columns: 1fr;
+  }
+}
+
+.busca {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.busca input {
+  flex: 1;
+  min-width: 0;
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.lista a {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 8px;
+  border-bottom: 1px solid #eee;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.lista a:hover {
+  background: #faf6f0;
+}
+
+.lista a span {
+  color: #555;
+  white-space: nowrap;
+}
+
+/* Cliente que está aberto no painel ao lado */
+.lista a.selecionado {
+  background: #fff6db;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+  margin: 16px 0;
+}
+
+dt {
+  color: #666;
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Mantém as quebras de linha que foram digitadas */
+.observacoes {
+  white-space: pre-line;
+}
+
+.botoes {
+  display: flex;
+  gap: 10px;
+}
+
+.excluir {
+  color: #a12622;
+}
+
+.vazio {
+  color: #666;
+}

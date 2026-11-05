@@ -62,3 +62,15 @@ export interface ItemCarrinho {
   produto: Produto;
   quantidade: number;
 }
+
+export interface Cliente {
+  id: number;
+  nome: string;
+  telefone: string;
+  endereco: string;
+  observacoes: string;
+  criado_em: string;
+}
+
+// Dados que a tela envia para cadastrar/alterar (o id e a data quem cria é o Django)
+export type DadosCliente = Omit<Cliente, 'id' | 'criado_em'>;

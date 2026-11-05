@@ -8,6 +8,9 @@
       <a routerLink="/caixa" routerLinkActive="ativo">Nova venda</a>
       <a routerLink="/vendas-do-dia" routerLinkActive="ativo">Vendas do dia</a>
       <a routerLink="/fechamento" routerLinkActive="ativo">Fechar caixa</a>
+      <a routerLink="/clientes" routerLinkActive="ativo"
+         [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">Clientes</a>
+      <a routerLink="/clientes/novo" routerLinkActive="ativo">Novo cliente</a>
     </nav>
 
     <div class="usuario">

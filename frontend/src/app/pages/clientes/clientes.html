@@ -1,0 +1,65 @@
+@if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+}
+@if (aviso()) {
+  <p class="sucesso">{{ aviso() }}</p>
+}
+
+<div class="titulo">
+  <h2>Pesquisa de clientes</h2>
+  <a routerLink="/clientes/novo" class="botao-principal botao-link">+ Novo cliente</a>
+</div>
+
+<div class="grade">
+  <!-- ===== Pesquisa e lista ===== -->
+  <section class="cartao">
+    <form class="busca" (ngSubmit)="carregar()">
+      <input name="busca" type="search" placeholder="Buscar por nome ou telefone" [(ngModel)]="busca" autofocus />
+      <button type="submit">Buscar</button>
+    </form>
+
+    @if (carregando()) {
+      <p>Carregando...</p>
+    } @else if (!clientes().length) {
+      <p>{{ busca() ? 'Nenhum cliente encontrado.' : 'Nenhum cliente cadastrado ainda.' }}</p>
+    } @else {
+      <ul class="lista">
+        @for (cliente of clientes(); track cliente.id) {
+          <!-- Clicar coloca ?id= no endereço; o painel ao lado mostra esse cliente -->
+          <li>
+            <a [routerLink]="[]" [queryParams]="{ id: cliente.id }" [class.selecionado]="selecionado()?.id === cliente.id">
+              <strong>{{ cliente.nome }}</strong>
+              @if (cliente.telefone) {
+                <span>{{ cliente.telefone }}</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- ===== Dados do cliente escolhido ===== -->
+  <section class="cartao">
+    @if (selecionado(); as c) {
+      <h2>{{ c.nome }}</h2>
+      <dl>
+        <dt>Telefone</dt>
+        <dd>{{ c.telefone || '—' }}</dd>
+        <dt>Endereço</dt>
+        <dd>{{ c.endereco || '—' }}</dd>
+        <dt>Observações</dt>
+        <dd class="observacoes">{{ c.observacoes || '—' }}</dd>
+        <dt>Cliente desde</dt>
+        <dd>{{ c.criado_em | date: 'dd/MM/yyyy' }}</dd>
+      </dl>
+
+      <div class="botoes">
+        <a [routerLink]="['/clientes', c.id, 'editar']" class="botao-principal botao-link">Editar</a>
+        <button type="button" class="excluir" (click)="excluir(c)">Excluir</button>
+      </div>
+    } @else {
+      <p class="vazio">Escolha um cliente na lista para ver os dados.</p>
+    }
+  </section>
+</div>
