@@ -34,13 +34,20 @@ export class Pdv {
     return this.http.get<VendasDoDia>('/api/vendas/do-dia/');
   }
 
-  finalizarVenda(formaPagamento: FormaPagamento, itens: ItemCarrinho[]): Observable<Venda> {
+  /** clienteId é opcional: null = venda sem cliente */
+  finalizarVenda(formaPagamento: FormaPagamento, itens: ItemCarrinho[], clienteId: number | null = null): Observable<Venda> {
     return this.http.post<Venda>('/api/vendas/', {
       forma_pagamento: formaPagamento,
+      cliente_id: clienteId,
       // Mandamos só o id e a quantidade; o preço o Django pega do banco.
       itens: itens.map((item) => ({ produto_id: item.produto.id, quantidade: item.quantidade })),
     });
   }
+}
+
+/** Transforma os itens de uma venda em um texto curto, ex.: "2x Pastel de carne, 1x Coca-cola" */
+export function resumoItens(venda: Venda): string {
+  return venda.itens.map((item) => `${Number(item.quantidade)}x ${item.produto_nome}`).join(', ');
 }
 
 /** Extrai a mensagem de erro que o Django mandou ({ "erro": "..." }) ou uma mensagem padrão. */

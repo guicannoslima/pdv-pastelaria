@@ -82,3 +82,34 @@ td {
 .aviso {
   color: #666;
 }
+
+.cliente-venda {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+
+.cliente-venda h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.cliente-venda h3 small {
+  color: #666;
+  font-weight: normal;
+}
+
+.cliente-escolhido {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fff6db;
+  border-radius: 6px;
+}
+
+.cliente-escolhido button {
+  padding: 6px 12px;
+  font-size: 14px;
+}

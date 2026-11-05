@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 
 import { Produto } from '../../models';
@@ -19,18 +20,24 @@ const sessao = {
   data_abertura: '', valor_fechamento: null, data_fechamento: null,
 };
 
+const maria = {
+  id: 5, nome: 'Maria Souza', telefone: '(11) 98888-7777', endereco: '', observacoes: '',
+  criado_em: '2026-11-05T15:30:00Z',
+};
+
 describe('Caixa', () => {
   let http: HttpTestingController;
+  let fixture: ComponentFixture<Caixa>;
   let tela: any; // "any" para acessar os campos protegidos no teste
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Caixa],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
-    const fixture = TestBed.createComponent(Caixa);
+    fixture = TestBed.createComponent(Caixa);
     tela = fixture.componentInstance;
     // A tela pede a situação do caixa ao abrir; respondemos com um caixa aberto
     http.expectOne('/api/caixa/').flush({ sessao_aberta: sessao, ultimo_fechado: null });
@@ -65,11 +72,44 @@ describe('Caixa', () => {
     tela.finalizarVenda();
 
     const pedido = http.expectOne('/api/vendas/');
-    expect(pedido.request.body).toEqual({ forma_pagamento: 'pix', itens: [{ produto_id: 1, quantidade: 1 }] });
+    expect(pedido.request.body).toEqual({
+      forma_pagamento: 'pix', cliente_id: null, itens: [{ produto_id: 1, quantidade: 1 }],
+    });
     pedido.flush({ id: 10, valor_total: '12.00', forma_pagamento: 'pix', forma_pagamento_display: 'Pix' });
 
     expect(tela.carrinho().length).toBe(0);
     expect(tela.sucesso()).toContain('Venda nº 10');
+  });
+
+  it('busca um cliente, vincula à venda e começa a próxima sem cliente', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    tela.buscaCliente.set('maria');
+    tela.buscarCliente();
+    http.expectOne('/api/clientes/?busca=maria').flush([maria]);
+    expect(tela.clienteVenda().nome).toBe('Maria Souza'); // só um encontrado: já escolhe
+
+    tela.adicionar(pastel);
+    tela.finalizarVenda();
+    const pedido = http.expectOne('/api/vendas/');
+    expect(pedido.request.body.cliente_id).toBe(5);
+    pedido.flush({ id: 11, valor_total: '12.00', forma_pagamento: 'dinheiro', forma_pagamento_display: 'Dinheiro',
+                   cliente: 5, cliente_nome: 'Maria Souza' });
+
+    expect(tela.sucesso()).toContain('para Maria Souza');
+    expect(tela.clienteVenda()).toBeNull();
+  });
+
+  it('já escolhe o cliente quando vem de /caixa?cliente=5', () => {
+    fixture.componentRef.setInput('cliente', '5');
+    fixture.detectChanges(); // roda o ngOnInit
+    http.expectOne('/api/clientes/5/').flush(maria);
+    expect(tela.clienteVenda().nome).toBe('Maria Souza');
+
+    // Remover o cliente também limpa o endereço
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    tela.removerCliente();
+    expect(tela.clienteVenda()).toBeNull();
+    expect(navegar).toHaveBeenCalledWith(['/caixa'], { replaceUrl: true });
   });
 
   it('mostra a mensagem do Django quando falta estoque', () => {

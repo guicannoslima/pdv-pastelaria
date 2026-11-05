@@ -50,11 +50,13 @@ class ItemVendaSerializer(serializers.ModelSerializer):
 class VendaSerializer(serializers.ModelSerializer):
     itens = ItemVendaSerializer(many=True, read_only=True)
     forma_pagamento_display = serializers.CharField(source='get_forma_pagamento_display', read_only=True)
+    # default=None: se a venda não tem cliente, manda null em vez de dar erro
+    cliente_nome = serializers.CharField(source='cliente.nome', read_only=True, default=None)
 
     class Meta:
         model = Venda
         fields = ['id', 'data_hora', 'status', 'forma_pagamento', 'forma_pagamento_display',
-                  'valor_total', 'itens']
+                  'valor_total', 'cliente', 'cliente_nome', 'itens']
 
 
 # ---- Dados que o Angular envia (entrada) ----
@@ -74,4 +76,7 @@ class NovoItemSerializer(serializers.Serializer):
 
 class NovaVendaSerializer(serializers.Serializer):
     forma_pagamento = serializers.ChoiceField(choices=Venda.FORMA_PAGAMENTO_CHOICES)
+    # Opcional: pode não vir, ou vir null (venda sem cliente)
+    cliente_id = serializers.PrimaryKeyRelatedField(queryset=Cliente.objects.all(), required=False,
+                                                    allow_null=True)
     itens = NovoItemSerializer(many=True, allow_empty=False)

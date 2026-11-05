@@ -68,6 +68,10 @@ class Venda(models.Model):
     ]
 
     caixa_sessao = models.ForeignKey(CaixaSessao, on_delete=models.PROTECT, related_name='vendas')
+    # Opcional: a venda pode ou não ter cliente. Se o cliente for excluído,
+    # as vendas dele são excluídas junto (CASCADE).
+    cliente = models.ForeignKey('clientes.Cliente', on_delete=models.CASCADE, null=True, blank=True,
+                                related_name='vendas')
     forma_pagamento = models.CharField(max_length=8, choices=FORMA_PAGAMENTO_CHOICES)
     valor_total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     data_hora = models.DateTimeField(auto_now_add=True)

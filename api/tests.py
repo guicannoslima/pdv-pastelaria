@@ -62,6 +62,45 @@ class ApiTests(APITestCase):
         self.assertEqual(Decimal(resp.data['diferenca']), Decimal('2.00'))
         self.assertIsNone(self.client.get('/api/caixa/').data['sessao_aberta'])
 
+    def test_venda_com_e_sem_cliente(self):
+        from clientes.models import Cliente
+        maria = Cliente.objects.create(nome='Maria')
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '0'}, format='json')
+
+        resp = self.client.post('/api/vendas/', {
+            'forma_pagamento': 'pix', 'cliente_id': maria.id,
+            'itens': [{'produto_id': self.refri.id, 'quantidade': 1}],
+        }, format='json')
+        self.assertEqual(resp.status_code, 201, resp.data)
+        self.assertEqual(resp.data['cliente'], maria.id)
+        self.assertEqual(resp.data['cliente_nome'], 'Maria')
+        venda_id = resp.data['id']
+
+        resp = self.client.post('/api/vendas/', {
+            'forma_pagamento': 'pix', 'cliente_id': None,
+            'itens': [{'produto_id': self.refri.id, 'quantidade': 1}],
+        }, format='json')
+        self.assertEqual(resp.status_code, 201, resp.data)
+        self.assertIsNone(resp.data['cliente_nome'])
+
+        # Cliente que não existe é recusado
+        resp = self.client.post('/api/vendas/', {
+            'forma_pagamento': 'pix', 'cliente_id': 999,
+            'itens': [{'produto_id': self.refri.id, 'quantidade': 1}],
+        }, format='json')
+        self.assertEqual(resp.status_code, 400)
+
+        # Compras do cliente: só a venda dele, com o total
+        resp = self.client.get(f'/api/clientes/{maria.id}/vendas/')
+        self.assertEqual([v['id'] for v in resp.data['vendas']], [venda_id])
+        self.assertEqual(Decimal(resp.data['total']), Decimal('6.00'))
+        self.assertEqual(self.client.get('/api/clientes/999/vendas/').status_code, 404)
+
+        # Excluir o cliente apaga as vendas dele junto; a venda sem cliente fica
+        self.client.delete(f'/api/clientes/{maria.id}/')
+        self.assertFalse(Venda.objects.filter(id=venda_id).exists())
+        self.assertEqual(Venda.objects.count(), 1)
+
     def test_estoque_insuficiente_nao_salva_nada(self):
         self.client.post('/api/caixa/abrir/', {'valor_abertura': '0'}, format='json')
         resp = self.client.post('/api/vendas/', {

@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Venda } from '../../models';
-import { Pdv, mensagemDeErro } from '../../services/pdv';
+import { Pdv, mensagemDeErro, resumoItens } from '../../services/pdv';
 
 @Component({
   selector: 'app-vendas-do-dia',
@@ -52,8 +52,6 @@ export class VendasDoDia {
     });
   }
 
-  /** Transforma os itens em um texto curto, ex.: "2x Pastel de carne, 1x Coca-cola" */
-  resumoItens(venda: Venda): string {
-    return venda.itens.map((item) => `${Number(item.quantidade)}x ${item.produto_nome}`).join(', ');
-  }
+  /** Texto curto dos itens (a função fica em services/pdv.ts, para outras telas usarem também) */
+  protected readonly resumoItens = resumoItens;
 }

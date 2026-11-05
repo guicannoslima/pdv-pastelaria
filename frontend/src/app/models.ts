@@ -42,10 +42,18 @@ export interface Venda {
   forma_pagamento: FormaPagamento;
   forma_pagamento_display: string;
   valor_total: string;
+  cliente: number | null; // null = venda sem cliente
+  cliente_nome: string | null;
   itens: ItemVenda[];
 }
 
 export interface VendasDoDia {
+  vendas: Venda[];
+  total: string;
+}
+
+/** Tudo o que foi vendido para um cliente (/api/clientes/<id>/vendas/) */
+export interface ComprasDoCliente {
   vendas: Venda[];
   total: string;
 }

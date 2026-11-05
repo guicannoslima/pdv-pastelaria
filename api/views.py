@@ -81,6 +81,15 @@ class ClienteDetalhe(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = ClienteSerializer
 
 
+@api_view(['GET'])
+def vendas_do_cliente(request, pk):
+    """GET /api/clientes/<id>/vendas/  tudo o que foi vendido para o cliente, com o total."""
+    cliente = generics.get_object_or_404(Cliente, pk=pk)
+    vendas = cliente.vendas.filter(status='finalizada').order_by('-data_hora').prefetch_related('itens__produto')
+    total = sum((venda.valor_total for venda in vendas), 0)
+    return Response({'vendas': VendaSerializer(vendas, many=True).data, 'total': total})
+
+
 # ---------- Caixa ----------
 
 @api_view(['GET'])
@@ -126,7 +135,8 @@ def fechar_caixa(request):
 def criar_venda(request):
     """
     Recebe o carrinho do Angular e registra a venda:
-    { "forma_pagamento": "pix", "itens": [{"produto_id": 1, "quantidade": 2}] }
+    { "forma_pagamento": "pix", "cliente_id": 5, "itens": [{"produto_id": 1, "quantidade": 2}] }
+    (cliente_id é opcional)
 
     O preço vem do banco de dados (nunca do navegador), e se faltar estoque
     nada é salvo.
@@ -141,6 +151,7 @@ def criar_venda(request):
     try:
         with transaction.atomic():
             venda = Venda.objects.create(caixa_sessao=sessao,
+                                         cliente=dados.validated_data.get('cliente_id'),
                                          forma_pagamento=dados.validated_data['forma_pagamento'])
             for item in dados.validated_data['itens']:
                 produto = item['produto_id']

@@ -1,8 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { Cliente, DadosCliente } from '../models';
+import { Cliente, ComprasDoCliente, DadosCliente } from '../models';
 
 /** Chamadas à API de clientes (/api/clientes/). */
 @Service()
@@ -27,5 +27,19 @@ export class Clientes {
 
   excluir(id: number): Observable<void> {
     return this.http.delete<void>(`/api/clientes/${id}/`);
+  }
+
+  /**
+   * Compras de um cliente, como um "recurso" que se atualiza sozinho:
+   * sempre que o id mudar, o httpResource busca de novo na API.
+   * Se o id for undefined (nenhum cliente escolhido), não busca nada.
+   *
+   * Precisa ser chamado na criação da tela (em um campo da classe).
+   */
+  compras(id: () => number | undefined) {
+    return httpResource<ComprasDoCliente>(() => {
+      const atual = id();
+      return atual ? `/api/clientes/${atual}/vendas/` : undefined;
+    });
   }
 }

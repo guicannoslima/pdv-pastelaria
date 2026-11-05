@@ -16,3 +16,5 @@ class MovimentoCaixaAdmin(admin.ModelAdmin):
 @admin.register(Venda)
 class VendaAdmin(admin.ModelAdmin):
     inlines = [ItemVendaInline]
+    list_display = ('id', 'data_hora', 'cliente', 'forma_pagamento', 'valor_total', 'status')
+    autocomplete_fields = ['cliente']

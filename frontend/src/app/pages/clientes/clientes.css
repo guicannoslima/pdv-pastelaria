@@ -93,7 +93,12 @@ dd {
 
 .botoes {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.botoes .botao-link:not(.botao-principal) {
+  border-color: #ccc;
 }
 
 .excluir {
@@ -102,4 +107,36 @@ dd {
 
 .vazio {
   color: #666;
+}
+
+h3 {
+  margin: 28px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+
+.resumo-compras {
+  margin: 0 0 10px;
+}
+
+/* A tabela pode rolar para o lado no celular sem quebrar a página */
+.tabela {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid #eee;
+}
+
+.valor {
+  text-align: right;
+  white-space: nowrap;
 }

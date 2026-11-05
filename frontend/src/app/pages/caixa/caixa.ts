@@ -1,18 +1,25 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 
-import { CaixaSessao, FormaPagamento, ItemCarrinho, Produto } from '../../models';
+import { CaixaSessao, Cliente, FormaPagamento, ItemCarrinho, Produto } from '../../models';
+import { Clientes } from '../../services/clientes';
 import { Pdv, mensagemDeErro } from '../../services/pdv';
 
 @Component({
   selector: 'app-caixa',
-  imports: [FormsModule, CurrencyPipe],
+  imports: [FormsModule, CurrencyPipe, RouterLink],
   templateUrl: './caixa.html',
   styleUrl: './caixa.css',
 })
-export class Caixa {
+export class Caixa implements OnInit {
   private pdv = inject(Pdv);
+  private clientesApi = inject(Clientes);
+  private router = inject(Router);
+
+  /** Vem do endereço /caixa?cliente=5 (botão "Registrar venda" na tela do cliente) */
+  readonly cliente = input<string>();
 
   protected readonly formasPagamento: { valor: FormaPagamento; nome: string }[] = [
     { valor: 'dinheiro', nome: 'Dinheiro' },
@@ -41,6 +48,12 @@ export class Caixa {
   protected readonly carrinho = signal<ItemCarrinho[]>([]);
   protected readonly formaPagamento = signal<FormaPagamento>('dinheiro');
 
+  // Cliente da venda (opcional)
+  protected readonly clienteVenda = signal<Cliente | null>(null);
+  protected readonly buscaCliente = signal('');
+  protected readonly resultadosCliente = signal<Cliente[]>([]);
+  protected readonly buscouCliente = signal(false);
+
   /** computed: recalcula o total sozinho sempre que o carrinho muda. */
   protected readonly total = computed(() =>
     this.carrinho().reduce((soma, item) => soma + Number(item.produto.preco_venda) * item.quantidade, 0),
@@ -48,6 +61,49 @@ export class Caixa {
 
   constructor() {
     this.carregarCaixa();
+  }
+
+  /** Se a tela foi aberta a partir de um cliente (?cliente=5), já deixa ele escolhido */
+  ngOnInit(): void {
+    const id = this.cliente();
+    if (!id) return;
+    this.clientesApi.buscar(Number(id)).subscribe({
+      next: (cliente) => this.clienteVenda.set(cliente),
+      error: () => this.erro.set('Cliente não encontrado. A venda pode seguir sem cliente.'),
+    });
+  }
+
+  // ----- Cliente da venda -----
+
+  buscarCliente(): void {
+    const texto = this.buscaCliente().trim();
+    if (!texto) return;
+
+    this.clientesApi.listar(texto).subscribe({
+      next: (clientes) => {
+        this.buscouCliente.set(true);
+        // Só um cliente encontrado: já escolhe
+        if (clientes.length === 1) {
+          this.escolherCliente(clientes[0]);
+        } else {
+          this.resultadosCliente.set(clientes);
+        }
+      },
+      error: (erro) => this.erro.set(mensagemDeErro(erro)),
+    });
+  }
+
+  escolherCliente(cliente: Cliente): void {
+    this.clienteVenda.set(cliente);
+    this.buscaCliente.set('');
+    this.resultadosCliente.set([]);
+    this.buscouCliente.set(false);
+  }
+
+  removerCliente(): void {
+    this.clienteVenda.set(null);
+    // Tira o ?cliente= do endereço, para não voltar a escolher ao recarregar a página
+    if (this.cliente()) this.router.navigate(['/caixa'], { replaceUrl: true });
   }
 
   carregarCaixa(): void {
@@ -132,12 +188,15 @@ export class Caixa {
 
     this.limparMensagens();
     this.enviando.set(true);
-    this.pdv.finalizarVenda(this.formaPagamento(), this.carrinho()).subscribe({
+    this.pdv.finalizarVenda(this.formaPagamento(), this.carrinho(), this.clienteVenda()?.id ?? null).subscribe({
       next: (venda) => {
         const valor = Number(venda.valor_total).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        this.sucesso.set(`Venda nº ${venda.id} finalizada: ${valor} (${venda.forma_pagamento_display}).`);
+        const para = venda.cliente_nome ? ` para ${venda.cliente_nome}` : '';
+        this.sucesso.set(`Venda nº ${venda.id} finalizada${para}: ${valor} (${venda.forma_pagamento_display}).`);
         this.carrinho.set([]);
         this.formaPagamento.set('dinheiro');
+        // Cada venda é independente: a próxima começa sem cliente
+        this.removerCliente();
         this.enviando.set(false);
       },
       error: (erro) => {

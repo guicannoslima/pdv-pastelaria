@@ -28,13 +28,14 @@
   <section class="cartao">
     <table>
       <thead>
-        <tr><th>Hora</th><th>Nº</th><th>Itens</th><th>Pagamento</th><th class="valor">Valor</th></tr>
+        <tr><th>Hora</th><th>Nº</th><th>Cliente</th><th>Itens</th><th>Pagamento</th><th class="valor">Valor</th></tr>
       </thead>
       <tbody>
         @for (venda of vendas(); track venda.id) {
           <tr>
             <td>{{ venda.data_hora | date: 'HH:mm' }}</td>
             <td>{{ venda.id }}</td>
+            <td>{{ venda.cliente_nome || '—' }}</td>
             <td>{{ resumoItens(venda) }}</td>
             <td>{{ venda.forma_pagamento_display }}</td>
             <td class="valor">{{ venda.valor_total | currency: 'BRL' }}</td>

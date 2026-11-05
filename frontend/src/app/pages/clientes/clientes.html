@@ -55,9 +55,44 @@
       </dl>
 
       <div class="botoes">
-        <a [routerLink]="['/clientes', c.id, 'editar']" class="botao-principal botao-link">Editar</a>
+        <!-- Abre o caixa com este cliente já escolhido: /caixa?cliente=5 -->
+        <a routerLink="/caixa" [queryParams]="{ cliente: c.id }" class="botao-principal botao-link">Registrar venda</a>
+        <a [routerLink]="['/clientes', c.id, 'editar']" class="botao-link">Editar</a>
         <button type="button" class="excluir" (click)="excluir(c)">Excluir</button>
       </div>
+
+      <!-- ===== O que já vendemos para ele ===== -->
+      <h3>Compras</h3>
+      @if (compras.isLoading()) {
+        <p class="vazio">Carregando compras...</p>
+      } @else if (compras.error()) {
+        <p class="erro">Não foi possível carregar as compras.</p>
+      } @else if (compras.value(); as resultado) {
+        @if (!resultado.vendas.length) {
+          <p class="vazio">Nenhuma compra registrada para este cliente.</p>
+        } @else {
+          <p class="resumo-compras">
+            {{ resultado.vendas.length }} compra(s) — total de <strong>{{ resultado.total | currency: 'BRL' }}</strong>
+          </p>
+          <div class="tabela">
+            <table>
+              <thead>
+                <tr><th>Data</th><th>Itens</th><th>Pagamento</th><th class="valor">Valor</th></tr>
+              </thead>
+              <tbody>
+                @for (venda of resultado.vendas; track venda.id) {
+                  <tr>
+                    <td>{{ venda.data_hora | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td>{{ resumoItens(venda) }}</td>
+                    <td>{{ venda.forma_pagamento_display }}</td>
+                    <td class="valor">{{ venda.valor_total | currency: 'BRL' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
     } @else {
       <p class="vazio">Escolha um cliente na lista para ver os dados.</p>
     }

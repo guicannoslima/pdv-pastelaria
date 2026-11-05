@@ -1,11 +1,11 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { Cliente } from '../../models';
 import { Clientes as ClientesApi } from '../../services/clientes';
-import { mensagemDeErro } from '../../services/pdv';
+import { mensagemDeErro, resumoItens } from '../../services/pdv';
 
 /**
  * Tela de PESQUISA de clientes: lista à esquerda, dados do cliente escolhido à direita.
@@ -13,7 +13,7 @@ import { mensagemDeErro } from '../../services/pdv';
  */
 @Component({
   selector: 'app-clientes',
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, CurrencyPipe],
   templateUrl: './clientes.html',
   styleUrl: './clientes.css',
 })
@@ -36,6 +36,11 @@ export class Clientes {
   /** Cliente escolhido: o que tiver o id que está no endereço */
   protected readonly selecionado = computed(() => this.clientes().find((c) => c.id === Number(this.id())) ?? null);
 
+  /** O que já vendemos para o cliente do endereço. Recarrega sozinho quando o ?id= muda. */
+  protected readonly compras = this.api.compras(() => Number(this.id()) || undefined);
+
+  protected readonly resumoItens = resumoItens;
+
   constructor() {
     this.carregar();
   }
@@ -55,7 +60,10 @@ export class Clientes {
   }
 
   excluir(cliente: Cliente): void {
-    if (!confirm(`Excluir o cliente ${cliente.nome}? Essa ação não pode ser desfeita.`)) return;
+    // As vendas do cliente são excluídas junto: avisamos quantas são antes de confirmar
+    const qtdVendas = this.compras.value()?.vendas.length ?? 0;
+    const aviso = qtdVendas ? `\n\n${qtdVendas} venda(s) no nome dele também serão excluídas.` : '';
+    if (!confirm(`Excluir o cliente ${cliente.nome}?${aviso}\n\nEssa ação não pode ser desfeita.`)) return;
 
     this.api.excluir(cliente.id).subscribe({
       next: () => {
