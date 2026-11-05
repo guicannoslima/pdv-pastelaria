@@ -1,0 +1,84 @@
+.info-caixa {
+  margin-top: 0;
+}
+
+/* Duas colunas lado a lado; em telas pequenas, uma embaixo da outra */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.abertura {
+  max-width: 420px;
+}
+
+.abertura form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.linha {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.campo-busca {
+  flex: 1;
+  min-width: 160px;
+}
+
+.campo-qtd {
+  width: 80px;
+}
+
+.resultados {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+
+.resultados li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid #eee;
+}
+
+.remover {
+  padding: 4px 10px;
+}
+
+.total {
+  font-size: 24px;
+  font-weight: bold;
+  margin: 20px 0;
+}
+
+.aviso {
+  color: #666;
+}

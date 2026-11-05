@@ -1,0 +1,45 @@
+// "Formatos" dos dados que vêm da API do Django.
+// Uma interface não vira código: serve só para o TypeScript conferir
+// se estamos usando os campos certos (e o editor sugerir os nomes).
+
+export interface Produto {
+  id: number;
+  nome: string;
+  codigo_barras: string;
+  preco_venda: string; // o Django manda decimais como texto, ex.: "12.00"
+  tipo: 'simples' | 'composto';
+  quantidade_estoque: string | null;
+  ativo: boolean;
+}
+
+export interface CaixaSessao {
+  id: number;
+  usuario: string;
+  status: 'aberto' | 'fechado';
+  valor_abertura: string;
+  data_abertura: string;
+  valor_fechamento: string | null;
+  data_fechamento: string | null;
+}
+
+export interface SituacaoCaixa {
+  sessao_aberta: CaixaSessao | null;
+  ultimo_fechado: CaixaSessao | null;
+}
+
+export interface Venda {
+  id: number;
+  data_hora: string;
+  status: string;
+  forma_pagamento: FormaPagamento;
+  forma_pagamento_display: string;
+  valor_total: string;
+}
+
+export type FormaPagamento = 'dinheiro' | 'pix' | 'debito' | 'credito';
+
+// Item do carrinho: existe só no Angular, até a venda ser finalizada.
+export interface ItemCarrinho {
+  produto: Produto;
+  quantidade: number;
+}

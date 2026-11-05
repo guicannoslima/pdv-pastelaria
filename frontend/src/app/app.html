@@ -1,8 +1,15 @@
 <header class="topo">
-  <h1>{{ titulo() }}</h1>
+  <h1>PDV Pastelaria</h1>
+
+  @if (auth.logado()) {
+    <div class="usuario">
+      <span>Olá, {{ auth.usuario() }}</span>
+      <button type="button" (click)="auth.sair()">Sair</button>
+    </div>
+  }
 </header>
 
 <main>
-  <p>O frontend Angular está funcionando! As telas do PDV vão aparecer aqui.</p>
+  <!-- Aqui entra a tela da rota atual (login, caixa...) -->
   <router-outlet />
 </main>

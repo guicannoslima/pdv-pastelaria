@@ -1,0 +1,25 @@
+<section class="cartao">
+  <h2>Entrar no caixa</h2>
+
+  <!-- (ngSubmit) chama o método entrar() quando o formulário é enviado (botão ou Enter) -->
+  <form (ngSubmit)="entrar()">
+    <label>
+      Usuário
+      <input name="usuario" [(ngModel)]="usuario" autocomplete="username" required autofocus />
+    </label>
+
+    <label>
+      Senha
+      <input name="senha" type="password" [(ngModel)]="senha" autocomplete="current-password" required />
+    </label>
+
+    @if (erro()) {
+      <p class="erro">{{ erro() }}</p>
+    }
+
+    <!-- [disabled] desativa o botão enquanto o pedido está em andamento -->
+    <button type="submit" class="botao-principal" [disabled]="entrando() || !usuario() || !senha()">
+      {{ entrando() ? 'Entrando...' : 'Entrar' }}
+    </button>
+  </form>
+</section>

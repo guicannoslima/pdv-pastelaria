@@ -1,0 +1,93 @@
+@if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+}
+@if (sucesso()) {
+  <p class="sucesso">{{ sucesso() }}</p>
+}
+
+@if (carregando()) {
+  <p>Carregando...</p>
+} @else if (!sessao()) {
+  <!-- ===== Nenhum caixa aberto: mostra o formulário de abertura ===== -->
+  <section class="cartao abertura">
+    <h2>Nenhum caixa aberto</h2>
+    <p>Informe o valor em dinheiro na gaveta para começar o dia.</p>
+    <form (ngSubmit)="abrirCaixa()">
+      <input name="valorAbertura" type="number" step="0.01" min="0" placeholder="Valor de abertura (R$)"
+             [(ngModel)]="valorAbertura" required autofocus />
+      <button type="submit" class="botao-principal" [disabled]="valorAbertura() === null">Abrir caixa</button>
+    </form>
+  </section>
+} @else {
+  <!-- ===== Caixa aberto: tela de venda ===== -->
+  <p class="info-caixa">
+    Caixa nº {{ sessao()!.id }} aberto por <strong>{{ sessao()!.usuario }}</strong>
+    — abertura de {{ sessao()!.valor_abertura | currency: 'BRL' }}
+  </p>
+
+  <div class="layout">
+    <section class="cartao">
+      <h2>Adicionar produto</h2>
+      <form class="linha" (ngSubmit)="buscar()">
+        <input name="busca" class="campo-busca" placeholder="Nome ou código de barras"
+               [(ngModel)]="busca" autocomplete="off" autofocus />
+        <input name="quantidade" class="campo-qtd" type="number" min="1" [(ngModel)]="quantidade" title="Quantidade" />
+        <button type="submit">Buscar</button>
+      </form>
+
+      @if (resultados().length) {
+        <ul class="resultados">
+          <!-- @for repete o <li> para cada produto encontrado; "track" ajuda o Angular a identificar cada item -->
+          @for (produto of resultados(); track produto.id) {
+            <li>
+              <span>{{ produto.nome }} — {{ produto.preco_venda | currency: 'BRL' }}</span>
+              <button type="button" (click)="adicionar(produto)">Adicionar</button>
+            </li>
+          }
+        </ul>
+      } @else if (buscou()) {
+        <p class="aviso">Nenhum produto encontrado.</p>
+      }
+    </section>
+
+    <section class="cartao">
+      <h2>Carrinho</h2>
+
+      @if (carrinho().length) {
+        <table>
+          <thead>
+            <tr><th>Produto</th><th>Qtd</th><th>Preço</th><th>Subtotal</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (item of carrinho(); track item.produto.id) {
+              <tr>
+                <td>{{ item.produto.nome }}</td>
+                <td>{{ item.quantidade }}</td>
+                <td>{{ item.produto.preco_venda | currency: 'BRL' }}</td>
+                <td>{{ +item.produto.preco_venda * item.quantidade | currency: 'BRL' }}</td>
+                <td><button type="button" class="remover" (click)="remover(item.produto.id)" title="Remover">✕</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="aviso">O carrinho está vazio.</p>
+      }
+
+      <p class="total">Total: {{ total() | currency: 'BRL' }}</p>
+
+      <div class="linha">
+        <select name="formaPagamento" [(ngModel)]="formaPagamento">
+          @for (forma of formasPagamento; track forma.valor) {
+            <option [value]="forma.valor">{{ forma.nome }}</option>
+          }
+        </select>
+        <button type="button" class="botao-principal" (click)="finalizarVenda()"
+                [disabled]="!carrinho().length || enviando()">
+          {{ enviando() ? 'Finalizando...' : 'Finalizar venda' }}
+        </button>
+        <button type="button" (click)="limparCarrinho()" [disabled]="!carrinho().length">Limpar carrinho</button>
+      </div>
+    </section>
+  </div>
+}
