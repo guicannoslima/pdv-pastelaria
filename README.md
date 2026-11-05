@@ -123,8 +123,6 @@ python manage.py dados_teste
 
 - **Apaga** clientes, produtos, insumos, receitas, caixas e vendas antes de criar os novos.
 - **Não mexe** nos usuários (login e senha).
-- Se o banco não tiver nenhum usuário (ex.: computador novo), cria o login
-  **`teste`**, senha **`teste123`**.
 - Pode ser rodado de novo sempre que quiser "zerar" os testes.
   Use `--sim` para não pedir confirmação.
 
