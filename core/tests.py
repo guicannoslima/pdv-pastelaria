@@ -21,7 +21,7 @@ class ServirFrontendTests(TestCase):
 
     def test_raiz_e_rotas_do_angular_devolvem_index(self):
         with override_settings(FRONTEND_DIR=self.pasta):
-            for endereco in ['/', '/caixa', '/fechamento', '/vendas-do-dia']:
+            for endereco in ['/', '/caixa', '/controle-caixa', '/controle-caixa/fechar', '/vendas-do-dia']:
                 resposta = self.client.get(endereco)
                 self.assertEqual(resposta.status_code, 200, endereco)
                 self.assertIn('app-root', self.conteudo(resposta))

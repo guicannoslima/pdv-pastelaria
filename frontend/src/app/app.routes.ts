@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './guards/auth-guard';
 import { Caixa } from './pages/caixa/caixa';
 import { ClienteForm } from './pages/cliente-form/cliente-form';
+import { ControleCaixa } from './pages/controle-caixa/controle-caixa';
 import { Clientes } from './pages/clientes/clientes';
 import { Fechamento } from './pages/fechamento/fechamento';
 import { Login } from './pages/login/login';
@@ -13,7 +14,11 @@ export const routes: Routes = [
   { path: 'login', component: Login, title: 'Entrar | Pastelaria Cannos' },
   { path: 'caixa', component: Caixa, canActivate: [authGuard], title: 'Caixa | Pastelaria Cannos' },
   { path: 'vendas-do-dia', component: VendasDoDia, canActivate: [authGuard], title: 'Vendas do dia | Pastelaria Cannos' },
-  { path: 'fechamento', component: Fechamento, canActivate: [authGuard], title: 'Fechar caixa | Pastelaria Cannos' },
+  // Aba "Caixa": situação do caixa e ações sobre ele (o fechamento fica dentro dela)
+  { path: 'controle-caixa', component: ControleCaixa, canActivate: [authGuard], title: 'Caixa | Pastelaria Cannos' },
+  { path: 'controle-caixa/fechar', component: Fechamento, canActivate: [authGuard], title: 'Fechar caixa | Pastelaria Cannos' },
+  // Endereço antigo do fechamento continua funcionando
+  { path: 'fechamento', redirectTo: 'controle-caixa/fechar' },
   { path: 'clientes', component: Clientes, canActivate: [authGuard], title: 'Clientes | Pastelaria Cannos' },
   { path: 'clientes/novo', component: ClienteForm, canActivate: [authGuard], title: 'Novo cliente | Pastelaria Cannos' },
   { path: 'clientes/:id/editar', component: ClienteForm, canActivate: [authGuard], title: 'Alterar cliente | Pastelaria Cannos' },

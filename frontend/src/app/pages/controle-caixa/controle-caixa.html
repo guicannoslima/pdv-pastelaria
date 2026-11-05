@@ -1,0 +1,46 @@
+@if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+}
+
+@if (carregando()) {
+  <p>Carregando...</p>
+} @else if (sessao(); as s) {
+  <!-- ===== Caixa aberto: dados e ações ===== -->
+  <section class="cartao">
+    <h2>Caixa nº {{ s.id }} <span class="etiqueta aberto">Aberto</span></h2>
+
+    <dl>
+      <dt>Aberto por</dt>
+      <dd>{{ s.usuario }}</dd>
+      <dt>Abertura</dt>
+      <dd>{{ s.data_abertura | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      <dt>Valor de abertura</dt>
+      <dd>{{ s.valor_abertura | currency: 'BRL' }}</dd>
+    </dl>
+
+    <div class="acoes">
+      <a routerLink="/controle-caixa/fechar" class="botao-principal botao-link">Fechar caixa</a>
+    </div>
+  </section>
+} @else {
+  <!-- ===== Nenhum caixa aberto ===== -->
+  <section class="cartao">
+    <h2>Nenhum caixa aberto</h2>
+    <p>Para começar o dia, abra o caixa na tela de venda.</p>
+    <a routerLink="/caixa" class="botao-principal botao-link">Abrir caixa</a>
+  </section>
+}
+
+@if (!carregando() && ultimoFechado(); as f) {
+  <section class="cartao ultimo">
+    <h3>Último caixa fechado (nº {{ f.id }})</h3>
+    <dl>
+      <dt>Fechado por</dt>
+      <dd>{{ f.usuario }}</dd>
+      <dt>Fechamento</dt>
+      <dd>{{ f.data_fechamento | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      <dt>Valor contado</dt>
+      <dd>{{ f.valor_fechamento | currency: 'BRL' }}</dd>
+    </dl>
+  </section>
+}

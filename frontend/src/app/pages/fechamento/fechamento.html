@@ -47,6 +47,7 @@
       <button type="submit" class="botao-principal" [disabled]="valorContado() === null || enviando()">
         {{ enviando() ? 'Fechando...' : 'Fechar caixa' }}
       </button>
+      <a routerLink="/controle-caixa" class="botao-link">Voltar</a>
     </form>
   </section>
 } @else {
