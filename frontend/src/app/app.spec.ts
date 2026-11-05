@@ -18,11 +18,13 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('deve mostrar o título e esconder o botão Sair sem login', async () => {
+  it('deve mostrar o logo e esconder o botão Sair sem login', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const tela = fixture.nativeElement as HTMLElement;
-    expect(tela.querySelector('h1')?.textContent).toContain('Pastelaria Cannos');
+    const logo = tela.querySelector<HTMLImageElement>('h1 img.logo');
+    expect(logo?.getAttribute('src')).toBe('/logo-cabecalho.png');
+    expect(logo?.alt).toBe('Pastelaria Cannos');
     expect(tela.textContent).not.toContain('Sair');
   });
 });

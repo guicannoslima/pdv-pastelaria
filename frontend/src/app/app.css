@@ -11,7 +11,28 @@
 
 .topo h1 {
   margin: 0;
-  font-size: 22px;
+  line-height: 0; /* tira o espaço extra que o texto deixaria embaixo da imagem */
+}
+
+/* O logo tem fundo transparente: só o desenho aparece sobre o amarelo.
+   drop-shadow (diferente de box-shadow) faz a sombra seguir o contorno do desenho. */
+.logo {
+  display: block;
+  height: 76px;
+  width: auto; /* mantém a proporção 3:2 da imagem */
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+  transition: transform 0.15s;
+}
+
+.topo h1 a:hover .logo {
+  transform: scale(1.05);
+}
+
+/* No celular, um pouco menor */
+@media (max-width: 600px) {
+  .logo {
+    height: 58px;
+  }
 }
 
 nav {

@@ -1,5 +1,12 @@
 <header class="topo">
-  <h1>Pastelaria Cannos</h1>
+  <!-- O logo fica em frontend/public/ e é acessado pela raiz: /logo-cabecalho.png
+       (versão reduzida do logo.png). O "alt" é o texto lido por leitores de tela
+       e mostrado se a imagem não carregar. -->
+  <h1>
+    <a routerLink="/caixa" title="Ir para o caixa">
+      <img src="/logo-cabecalho.png" alt="Pastelaria Cannos" class="logo" width="114" height="76" />
+    </a>
+  </h1>
 
   @if (auth.logado()) {
     <!-- routerLink troca de tela sem recarregar a página;
