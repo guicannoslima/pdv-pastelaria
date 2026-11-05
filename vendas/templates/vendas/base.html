@@ -1,0 +1,27 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="{% static 'vendas/style.css' %}">
+    <title>{% block title %}Pastelaria Cannos{% endblock %}</title>
+</head>
+<body>
+    <header>
+        <h1>Pastelaria Cannos</h1>
+        <nav>
+            <a href="{% url 'caixa' %}">Nova Venda</a>
+            <a href="{% url 'vendas_do_dia' %}">Vendas do dia</a>
+            <a href="{% url 'fechar_caixa' %}">Fechar Caixa</a> 
+        </nav>
+    </header>
+
+    <main>
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <script src="{% static 'vendas/script.js' %}"></script>
+
+</body>
+</html>

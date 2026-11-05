@@ -1,0 +1,21 @@
+{% extends 'vendas/base.html' %}
+
+{% block content %}
+    {%if sessao_aberta%}
+        <h1>Caixa Aberto</h1>
+        {{sessao_aberta.valor_abertura}}
+        <a href="{% url 'caixa' %}" class="botao-principal">Nova Venda</a>
+    {%else%}
+        <h1>Nenhum caixa aberto</h1>
+        <form method="post" action="{% url 'abrir_caixa' %}">
+            {% csrf_token %}
+            <input type="number" step="0.01" name="valor_abertura" placeholder="Valor de abertura" required>
+            <button type="submit">Abrir Caixa</button>
+        </form>
+    {%endif%}
+
+    {%if ultimo_fechado %}
+        <p>Último fechamento: {{ultimo_fechado.data_fechamento}} - Valor: R$ {{ultimo_fechado.valor_fechamento}}</p>
+    {%endif%}
+    
+{% endblock %}

@@ -1,0 +1,54 @@
+header {
+    background-color: #FFC72C;
+    padding: 15px;
+}
+
+header h1 {
+    color: #1A1A1A;
+    margin: 0;
+}
+
+nav {
+    display: flex;
+    gap: 20px;
+}
+
+nav a {
+    color: #1A1A1A;
+    text-decoration: none;
+    font-weight: bold;
+    background-color: #FFFFFF;
+    padding: 10px 20px;
+    border-radius: 6px;
+}
+
+nav a:hover{
+    color: #F7941D
+}
+
+input, select, button {
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.botao-principal {
+    background-color: #FFC72C;
+    color: rgb(2, 2, 2);
+    font-weight: bold;
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    display: inline-block;
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+}

@@ -1,0 +1,46 @@
+{% extends 'vendas/base.html' %}
+
+    {% block content %}
+        {% for message in messages %}
+            <p style="color: red;">{{ message }}</p>
+        {% endfor %}
+
+        <form method = "post" action="{% url 'adicionar_item' %}">
+            {% csrf_token %}
+            <input type="text" name="nome_produto" placeholder="Nome do produto" autofocus>
+            <input type="number" name="quantidade" value="1">
+            <button type="submit">Adicionar</button>
+        </form>
+
+        <ul>
+          
+            {% if carrinho %}
+                {%for item in carrinho %}
+                    <li data-quantidade="{{ item.quantidade }}" data-preco="{{ item.preco_unitario }}">
+                        {{ item.nome }} - Quantidade: {{ item.quantidade }} - Preço Unitário: R$ {{ item.preco_unitario }}
+                    </li>
+                {% endfor %}
+            {% else %}
+                <li>O carrinho está vazio.</li>
+            {% endif %}  
+        </ul>
+        
+        <p>Total do carrinho: R$ <span id="total-carrinho">0.00</span></p>
+
+        <form method="post" action="{% url 'finalizar_venda' %}" onsubmit="return confirm('Tem certeza que deseja finalizar a venda?');">
+            {% csrf_token %}
+            <select name="forma_pagamento">
+                <option value="dinheiro">Dinheiro</option>
+                <option value="debito">Cartão de Débito</option>
+                <option value="credito">Cartão de Crédito</option>
+                <option value="pix">PIX</option>
+            </select>
+            <button type="submit" class="botao-principal">Finalizar Venda</button>
+        </form>
+
+        <form method="post" action="{% url 'limpar_carrinho' %}" onsubmit ="return confirm('Tem certeza que deseja limpar o carrinho?');">
+            {% csrf_token %}
+            <button type="submit">Limpar Carrinho</button>
+        </form>
+
+    {% endblock %}

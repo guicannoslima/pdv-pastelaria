@@ -1,0 +1,17 @@
+{% extends 'vendas/base.html' %}
+
+{% block content %}
+    <h1>Vendas do Dia</h1>
+    {% if vendas %}
+        <ul>
+            {% for venda in vendas %}
+                <li>
+                    Data: {{ venda.data_hora|date:"H:i" }} - Valor Total: R$ {{ venda.valor_total }} - Forma de Pagamento: {{ venda.forma_pagamento }}
+                </li>
+            {% endfor %}
+        </ul>
+        <p>Total: <strong>R$ {{ total }}</strong></p>
+    {% else %}
+        <p>Nenhuma venda realizada hoje.</p>
+    {% endif %}
+{% endblock %}
