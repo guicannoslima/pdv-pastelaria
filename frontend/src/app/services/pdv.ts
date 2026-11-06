@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import {
   CaixaComResumo, CaixaSessao, DetalheCaixa, FormaPagamento, ItemCarrinho, MovimentosDoCaixa, Produto,
-  ResultadoFechamento, SituacaoCaixa, TipoMovimento, Venda, VendasDoDia,
+  ResultadoFechamento, SituacaoCaixa, TipoMovimento, ValoresFechamento, Venda, VendasDoDia,
 } from '../models';
 
 /**
@@ -56,8 +56,14 @@ export class Pdv {
     return this.http.get<DetalheCaixa>(`/api/caixas/${id}/`);
   }
 
-  fecharCaixa(valorInformado: number): Observable<ResultadoFechamento> {
-    return this.http.post<ResultadoFechamento>('/api/caixa/fechar/', { valor_informado: valorInformado });
+  /** Fecha o caixa com os valores conferidos de cada forma de pagamento */
+  fecharCaixa(valores: ValoresFechamento): Observable<ResultadoFechamento> {
+    return this.http.post<ResultadoFechamento>('/api/caixa/fechar/', {
+      valor_informado: valores.dinheiro,
+      valor_pix: valores.pix,
+      valor_debito: valores.debito,
+      valor_credito: valores.credito,
+    });
   }
 
   /**

@@ -61,6 +61,9 @@
       <div class="cartao bloco">
         <span>{{ forma.nome }}</span>
         <strong>{{ forma.valor | currency: 'BRL' }}</strong>
+        @if (forma.foraDoCaixa) {
+          <small>não entra no caixa</small>
+        }
       </div>
     }
   </div>

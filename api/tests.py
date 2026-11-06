@@ -58,7 +58,8 @@ class ApiTests(APITestCase):
         self.assertEqual(len(resp.data['vendas']), 1)
         self.assertEqual(Decimal(resp.data['total']), Decimal('48.00'))
 
-        resp = self.client.post('/api/caixa/fechar/', {'valor_informado': '150.00'}, format='json')
+        resp = self.client.post('/api/caixa/fechar/', {'valor_informado': '150.00', 'valor_pix': '0', 'valor_debito': '0', 'valor_credito': '0'},
+                                format='json')
         self.assertEqual(Decimal(resp.data['diferenca']), Decimal('2.00'))
         self.assertIsNone(self.client.get('/api/caixa/').data['sessao_aberta'])
 
@@ -95,7 +96,8 @@ class ApiTests(APITestCase):
         self.assertEqual(self.client.post(url, {'tipo': 'saque', 'valor': '1'}, format='json').status_code, 400)
 
         # O fechamento leva os movimentos em conta: esperado 76, contado 76 -> diferença 0
-        resp = self.client.post('/api/caixa/fechar/', {'valor_informado': '76.00'}, format='json')
+        resp = self.client.post('/api/caixa/fechar/', {'valor_informado': '76.00', 'valor_pix': '6.00',
+                                                         'valor_debito': '0', 'valor_credito': '0'}, format='json')
         self.assertEqual(Decimal(resp.data['diferenca']), Decimal('0'))
 
     def vender(self, forma, produto, quantidade):
@@ -124,7 +126,7 @@ class ApiTests(APITestCase):
         self.assertIn('R$ 10,00', resp.data['erro'])
 
         # Depois de fechado, nada mais pode ser desfeito
-        self.client.post('/api/caixa/fechar/', {'valor_informado': '10.00'}, format='json')
+        self.client.post('/api/caixa/fechar/', {'valor_informado': '10.00', 'valor_pix': '0', 'valor_debito': '0', 'valor_credito': '0'}, format='json')
         self.assertEqual(self.client.post(f'{url}{reforco["id"]}/desfazer/').status_code, 400)
 
     def test_cancelar_venda_devolve_estoque(self):
@@ -172,7 +174,8 @@ class ApiTests(APITestCase):
         desfeita = self.client.post('/api/caixa/movimentos/', {'tipo': 'sangria', 'valor': '50.00'},
                                     format='json').data['movimentos'][0]
         self.client.post(f'/api/caixa/movimentos/{desfeita["id"]}/desfazer/')
-        self.client.post('/api/caixa/fechar/', {'valor_informado': '100.00'}, format='json')
+        self.client.post('/api/caixa/fechar/', {'valor_informado': '100.00', 'valor_pix': '6.00',
+                                                 'valor_debito': '0', 'valor_credito': '0'}, format='json')
         # Caixa 2: aberto
         self.client.post('/api/caixa/abrir/', {'valor_abertura': '50.00'}, format='json')
 
@@ -195,6 +198,88 @@ class ApiTests(APITestCase):
         self.assertEqual(len(resp.data['vendas']), 3)
         self.assertEqual(len(resp.data['movimentos']), 3)
         self.assertEqual(self.client.get('/api/caixas/9999/').status_code, 404)
+
+    def test_fechamento_confere_cada_forma_de_pagamento(self):
+        # Exemplo: abertura 50; vendas de 12 (dinheiro), 6 (pix), 12 (débito), 6+6 (crédito)
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '50.00'}, format='json')
+        self.vender('dinheiro', self.pastel, 1)
+        self.vender('pix', self.refri, 1)
+        self.vender('debito', self.pastel, 1)
+        self.vender('credito', self.refri, 2)
+
+        resumo = self.client.get(f'/api/caixas/{self.client.get("/api/caixa/").data["sessao_aberta"]["id"]}/') \
+            .data['sessao']['resumo']
+        self.assertEqual(Decimal(resumo['total_esperado']), Decimal('92.00'))  # 50 + 12 + 6 + 12 + 12
+        self.assertIsNone(resumo['diferenca'])                                  # caixa ainda aberto
+        self.assertFalse(resumo['conferencia_completa'])
+
+        # Faltam 2 no dinheiro, sobra 1 no pix, débito certo, faltam 3 no crédito -> total -4
+        resp = self.client.post('/api/caixa/fechar/', {
+            'valor_informado': '60.00', 'valor_pix': '7.00', 'valor_debito': '12.00', 'valor_credito': '9.00',
+        }, format='json')
+        self.assertEqual(resp.status_code, 200, resp.data)
+        self.assertEqual(Decimal(resp.data['diferenca']), Decimal('-4.00'))
+
+        resumo = resp.data['sessao']['resumo']
+        self.assertTrue(resumo['conferencia_completa'])
+        self.assertEqual(Decimal(resumo['total_informado']), Decimal('88.00'))
+        linhas = {linha['forma']: linha for linha in resumo['conferencia']}
+        self.assertEqual(Decimal(linhas['dinheiro']['esperado']), Decimal('62.00'))
+        self.assertEqual(Decimal(linhas['dinheiro']['diferenca']), Decimal('-2.00'))
+        self.assertEqual(Decimal(linhas['pix']['diferenca']), Decimal('1.00'))
+        self.assertEqual(Decimal(linhas['debito']['diferenca']), Decimal('0'))
+        self.assertEqual(Decimal(linhas['credito']['diferenca']), Decimal('-3.00'))
+
+    def test_fechamento_exige_todas_as_formas(self):
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '50.00'}, format='json')
+        resp = self.client.post('/api/caixa/fechar/', {'valor_informado': '50.00'}, format='json')
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('valor_pix', resp.data)
+        self.assertIsNotNone(self.client.get('/api/caixa/').data['sessao_aberta'])  # continua aberto
+
+    def test_caixa_antigo_conferido_so_pelo_dinheiro(self):
+        from vendas.models import CaixaSessao
+        sessao = CaixaSessao.objects.create(usuario=self.user, valor_abertura=Decimal('100.00'))
+        sessao.fechar_caixa(Decimal('98.00'))  # como era antes: só o dinheiro
+        resumo = sessao.resumo()
+        self.assertEqual(resumo['diferenca'], Decimal('-2.00'))
+        self.assertFalse(resumo['conferencia_completa'])
+        self.assertIsNone(next(l for l in resumo['conferencia'] if l['forma'] == 'pix')['diferenca'])
+
+    def test_venda_a_prazo_fica_fora_do_caixa(self):
+        from clientes.models import Cliente
+        maria = Cliente.objects.create(nome='Maria')
+        self.client.post('/api/caixa/abrir/', {'valor_abertura': '100.00'}, format='json')
+        self.vender('dinheiro', self.refri, 1)  # 6 na gaveta
+
+        # Sem cliente não pode
+        resp = self.client.post('/api/vendas/', {'forma_pagamento': 'prazo',
+                                                 'itens': [{'produto_id': self.pastel.id, 'quantidade': 2}]},
+                                format='json')
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn('cliente', str(resp.data['erro']))
+
+        resp = self.client.post('/api/vendas/', {'forma_pagamento': 'prazo', 'cliente_id': maria.id,
+                                                 'itens': [{'produto_id': self.pastel.id, 'quantidade': 2}]},
+                                format='json')
+        self.assertEqual(resp.status_code, 201, resp.data)
+        self.assertEqual(resp.data['forma_pagamento_display'], 'Venda à prazo')
+        self.massa.refresh_from_db()
+        self.assertEqual(self.massa.quantidade_atual, 3)  # baixa o estoque normalmente
+
+        sessao_id = self.client.get('/api/caixa/').data['sessao_aberta']['id']
+        resumo = self.client.get(f'/api/caixas/{sessao_id}/').data['sessao']['resumo']
+        self.assertEqual(Decimal(resumo['total_vendas']), Decimal('30.00'))     # é venda: 6 + 24
+        self.assertEqual(Decimal(resumo['vendas_a_prazo']), Decimal('24.00'))
+        self.assertEqual(Decimal(resumo['dinheiro_esperado']), Decimal('106.00'))  # gaveta não muda
+        self.assertEqual(Decimal(resumo['total_esperado']), Decimal('106.00'))     # caixa não conta o prazo
+        self.assertNotIn('prazo', [linha['forma'] for linha in resumo['conferencia']])
+
+        # Fecha batendo certinho sem informar nada da venda à prazo
+        resp = self.client.post('/api/caixa/fechar/', {'valor_informado': '106.00', 'valor_pix': '0',
+                                                       'valor_debito': '0', 'valor_credito': '0'}, format='json')
+        self.assertEqual(Decimal(resp.data['diferenca']), Decimal('0'))
+        self.assertTrue(resp.data['sessao']['resumo']['conferencia_completa'])
 
     def test_vendas_de_um_dia_qualquer(self):
         from datetime import datetime, timedelta

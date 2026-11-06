@@ -1,4 +1,4 @@
-<app-abas-caixa subtitulo="Conte o dinheiro da gaveta e informe o valor." />
+<app-abas-caixa subtitulo="Informe o dinheiro contado e os totais de Pix e dos cartões." />
 
 @if (erro()) {
   <p class="erro">{{ erro() }}</p>
@@ -7,49 +7,54 @@
 @if (carregando()) {
   <p class="cartao carregando">Carregando...</p>
 } @else if (resultado(); as r) {
-  <!-- ===== Caixa acabou de ser fechado: mostra o resultado ===== -->
+  <!-- ===== Caixa acabou de ser fechado: conferência forma por forma ===== -->
   <section class="cartao">
     <h2>Caixa nº {{ r.sessao.id }} fechado</h2>
-
-    @if (diferenca() > 0) {
-      <p class="destaque sobra">Está sobrando {{ diferenca() | currency: 'BRL' }}</p>
-    } @else if (diferenca() < 0) {
-      <p class="destaque falta">Está faltando {{ -diferenca() | currency: 'BRL' }}</p>
-    } @else {
-      <p class="destaque certo">Caixa conferido, sem diferença</p>
-    }
-
-    <dl>
-      <dt>Esperado em dinheiro</dt>
-      <dd>{{ valorEsperado() | currency: 'BRL' }}</dd>
-      <dt>Contado na gaveta</dt>
-      <dd>{{ r.sessao.valor_fechamento | currency: 'BRL' }}</dd>
-    </dl>
-
-    <a routerLink="/caixa" class="botao-principal botao-link">Abrir novo caixa</a>
+    <app-conferencia-caixa [sessao]="r.sessao" [resumo]="r.sessao.resumo" />
+    <div class="acoes">
+      <a routerLink="/caixa" class="botao-principal botao-link">Abrir novo caixa</a>
+      <a [routerLink]="['/controle-caixa', r.sessao.id]" class="botao-link">Ver detalhes do caixa</a>
+    </div>
   </section>
 } @else if (sessao(); as s) {
   <!-- ===== Caixa aberto: formulário de fechamento ===== -->
   <section class="cartao">
     <h2>Fechar caixa nº {{ s.id }}</h2>
+    <p class="dica">
+      Aberto por <strong>{{ s.usuario }}</strong> em {{ s.data_abertura | date: 'dd/MM/yyyy HH:mm' }}
+      · abertura de {{ s.valor_abertura | currency: 'BRL' }}
+    </p>
 
-    <dl>
-      <dt>Aberto por</dt>
-      <dd>{{ s.usuario }}</dd>
-      <dt>Abertura</dt>
-      <dd>{{ s.data_abertura | date: 'dd/MM/yyyy HH:mm' }}</dd>
-      <dt>Valor de abertura</dt>
-      <dd>{{ s.valor_abertura | currency: 'BRL' }}</dd>
-    </dl>
-
-    <p>Conte o dinheiro da gaveta e informe o valor abaixo.</p>
     <form (ngSubmit)="fechar()">
-      <input name="valorContado" type="number" step="0.01" min="0" placeholder="Valor contado (R$)"
-             [(ngModel)]="valorContado" required autofocus />
-      <button type="submit" class="botao-principal" [disabled]="valorContado() === null || enviando()">
-        {{ enviando() ? 'Fechando...' : 'Fechar caixa' }}
-      </button>
-      <a routerLink="/controle-caixa" class="botao-link botao-fantasma">Voltar</a>
+      <label>
+        <span>Dinheiro na gaveta <small>conte as notas e moedas</small></span>
+        <input name="dinheiro" type="number" step="0.01" min="0" placeholder="R$ 0,00"
+               [(ngModel)]="dinheiro" required autofocus />
+      </label>
+      <label>
+        <span>Pix <small>total do extrato do dia</small></span>
+        <input name="pix" type="number" step="0.01" min="0" placeholder="R$ 0,00" [(ngModel)]="pix" required />
+      </label>
+      <label>
+        <span>Cartão de Débito <small>relatório da maquininha</small></span>
+        <input name="debito" type="number" step="0.01" min="0" placeholder="R$ 0,00" [(ngModel)]="debito" required />
+      </label>
+      <label>
+        <span>Cartão de Crédito <small>relatório da maquininha</small></span>
+        <input name="credito" type="number" step="0.01" min="0" placeholder="R$ 0,00" [(ngModel)]="credito" required />
+      </label>
+
+      <p class="total-informado">
+        Total informado <strong>{{ totalInformado() | currency: 'BRL' }}</strong>
+      </p>
+      <p class="dica">Se não houve venda numa forma de pagamento, informe 0.</p>
+
+      <div class="acoes">
+        <button type="submit" class="botao-principal" [disabled]="!podeFechar() || enviando()">
+          {{ enviando() ? 'Fechando...' : 'Fechar caixa' }}
+        </button>
+        <a routerLink="/controle-caixa" class="botao-link botao-fantasma">Voltar</a>
+      </div>
     </form>
   </section>
 } @else {

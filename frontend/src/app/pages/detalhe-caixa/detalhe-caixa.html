@@ -37,7 +37,12 @@
       <h3>Vendas</h3>
       <dl>
         @for (forma of porForma(); track forma.nome) {
-          <dt>{{ forma.nome }}</dt>
+          <dt>
+            {{ forma.nome }}
+            @if (forma.foraDoCaixa) {
+              <small>(não entra no caixa)</small>
+            }
+          </dt>
           <dd>{{ forma.valor | currency: 'BRL' }}</dd>
         }
         <dt class="total">Total</dt>

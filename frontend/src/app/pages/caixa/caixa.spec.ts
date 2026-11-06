@@ -56,6 +56,23 @@ describe('Caixa', () => {
     expect(tela.total()).toBe(42); // 3 x 12 + 1 x 6
   });
 
+  it('venda à prazo só finaliza com cliente escolhido', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    tela.adicionar(pastel);
+    tela.formaPagamento.set('prazo');
+
+    expect(tela.faltaClienteAPrazo()).toBe(true);
+    tela.finalizarVenda();
+    http.expectNone('/api/vendas/');
+
+    tela.escolherCliente(maria);
+    expect(tela.faltaClienteAPrazo()).toBe(false);
+    tela.finalizarVenda();
+    const pedido = http.expectOne('/api/vendas/');
+    expect(pedido.request.body.forma_pagamento).toBe('prazo');
+    expect(pedido.request.body.cliente_id).toBe(5);
+  });
+
   it('adiciona direto quando a busca encontra um único produto', () => {
     tela.busca.set('789');
     tela.buscar();

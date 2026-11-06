@@ -37,12 +37,14 @@ export class VendasDoDia {
    * Ajuda na conferência do fechamento: só o dinheiro fica na gaveta.
    */
   protected readonly porFormaPagamento = computed(() => {
-    const somas = new Map<string, number>();
+    const somas = new Map<string, { nome: string; valor: number; foraDoCaixa: boolean }>();
     for (const venda of this.finalizadas()) {
       const nome = venda.forma_pagamento_display;
-      somas.set(nome, (somas.get(nome) ?? 0) + Number(venda.valor_total));
+      const atual = somas.get(nome) ?? { nome, valor: 0, foraDoCaixa: venda.forma_pagamento === 'prazo' };
+      atual.valor += Number(venda.valor_total);
+      somas.set(nome, atual);
     }
-    return [...somas].map(([nome, valor]) => ({ nome, valor }));
+    return [...somas.values()];
   });
 
   constructor() {

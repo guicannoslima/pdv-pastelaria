@@ -35,8 +35,8 @@ class CaixaSessaoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CaixaSessao
-        fields = ['id', 'usuario', 'status', 'valor_abertura', 'data_abertura',
-                  'valor_fechamento', 'data_fechamento']
+        fields = ['id', 'usuario', 'status', 'valor_abertura', 'data_abertura', 'valor_fechamento',
+                  'informado_pix', 'informado_debito', 'informado_credito', 'data_fechamento']
 
 
 class MovimentoCaixaSerializer(serializers.ModelSerializer):
@@ -78,16 +78,30 @@ class VendaSerializer(serializers.ModelSerializer):
         return venda.status == 'finalizada' and venda.caixa_sessao.status == 'aberto'
 
 
+class ConferenciaFormaSerializer(serializers.Serializer):
+    """Uma linha da conferência: esperado x informado de uma forma de pagamento."""
+    forma = serializers.CharField()
+    nome = serializers.CharField()
+    esperado = serializers.DecimalField(max_digits=12, decimal_places=2)
+    informado = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+    diferenca = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+
+
 class ResumoCaixaSerializer(serializers.Serializer):
     """Números do caixa (CaixaSessao.resumo) para conferência."""
     quantidade_vendas = serializers.IntegerField()
     vendas_canceladas = serializers.IntegerField()
     total_vendas = serializers.DecimalField(max_digits=12, decimal_places=2)
     vendas_por_forma = serializers.DictField(child=serializers.DecimalField(max_digits=12, decimal_places=2))
+    vendas_a_prazo = serializers.DecimalField(max_digits=12, decimal_places=2)
     reforcos = serializers.DecimalField(max_digits=12, decimal_places=2)
     sangrias = serializers.DecimalField(max_digits=12, decimal_places=2)
     dinheiro_esperado = serializers.DecimalField(max_digits=12, decimal_places=2)
+    total_esperado = serializers.DecimalField(max_digits=12, decimal_places=2)
+    conferencia = ConferenciaFormaSerializer(many=True)
+    total_informado = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
     diferenca = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+    conferencia_completa = serializers.BooleanField()
 
 
 class CaixaComResumoSerializer(CaixaSessaoSerializer):
@@ -108,7 +122,11 @@ class AbrirCaixaSerializer(serializers.Serializer):
 
 
 class FecharCaixaSerializer(serializers.Serializer):
-    valor_informado = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+    """Valores conferidos no fechamento."""
+    valor_informado = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)  # dinheiro na gaveta
+    valor_pix = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)        # extrato do Pix
+    valor_debito = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)     # maquininha
+    valor_credito = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)    # maquininha
 
 
 class NovoItemSerializer(serializers.Serializer):
@@ -122,3 +140,9 @@ class NovaVendaSerializer(serializers.Serializer):
     cliente_id = serializers.PrimaryKeyRelatedField(queryset=Cliente.objects.all(), required=False,
                                                     allow_null=True)
     itens = NovoItemSerializer(many=True, allow_empty=False)
+
+    def validate(self, dados):
+        # Venda à prazo precisa de cliente: é quem vai pagar depois
+        if dados['forma_pagamento'] == 'prazo' and not dados.get('cliente_id'):
+            raise serializers.ValidationError({'erro': 'Escolha o cliente para vender à prazo.'})
+        return dados

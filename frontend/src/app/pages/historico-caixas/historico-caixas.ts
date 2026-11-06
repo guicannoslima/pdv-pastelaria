@@ -54,6 +54,12 @@ export class HistoricoCaixas {
     return d > 0 ? 'sobra' : d < 0 ? 'falta' : 'certo';
   }
 
+  /** Total esperado do caixa; nos caixas antigos (conferidos só pelo dinheiro), só a gaveta */
+  protected esperado(caixa: CaixaComResumo): string {
+    const r = caixa.resumo;
+    return caixa.status === 'fechado' && !r.conferencia_completa ? r.dinheiro_esperado : r.total_esperado;
+  }
+
   protected numero(texto: string | null): number {
     return Number(texto ?? 0);
   }

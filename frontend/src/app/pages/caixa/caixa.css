@@ -128,3 +128,13 @@ td {
   padding: 6px 12px;
   font-size: 14px;
 }
+
+/* Aviso da venda à prazo (fiado) */
+.aviso-prazo {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--raio-pequeno);
+  background: var(--ambar-fundo);
+  color: var(--ambar);
+  font-size: 14px;
+}

@@ -18,7 +18,10 @@ export interface CaixaSessao {
   status: 'aberto' | 'fechado';
   valor_abertura: string;
   data_abertura: string;
-  valor_fechamento: string | null;
+  valor_fechamento: string | null; // dinheiro contado na gaveta
+  informado_pix: string | null; // extrato do Pix (vazio em caixas antigos)
+  informado_debito: string | null; // relatório da maquininha
+  informado_credito: string | null;
   data_fechamento: string | null;
 }
 
@@ -81,16 +84,30 @@ export interface MovimentosDoCaixa {
   dinheiro_esperado: string; // abertura + vendas em dinheiro + reforços - sangrias
 }
 
+/** Uma linha da conferência: esperado x informado de uma forma de pagamento */
+export interface LinhaConferencia {
+  forma: FormaPagamento;
+  nome: string;
+  esperado: string; // dinheiro: o que deve ter na gaveta; outras: o que foi vendido
+  informado: string | null; // null = caixa aberto ou caixa antigo (só dinheiro)
+  diferenca: string | null; // positivo = sobrou, negativo = faltou
+}
+
 /** Números de um caixa para conferência (vendas canceladas e movimentos desfeitos ficam de fora) */
 export interface ResumoCaixa {
   quantidade_vendas: number;
   vendas_canceladas: number;
   total_vendas: string;
   vendas_por_forma: Record<FormaPagamento, string>;
+  vendas_a_prazo: string; // fora do caixa do dia
   reforcos: string;
   sangrias: string;
   dinheiro_esperado: string; // abertura + vendas em dinheiro + reforços - sangrias
-  diferenca: string | null; // contado - esperado (só em caixa fechado)
+  total_esperado: string; // gaveta + Pix + débito + crédito
+  conferencia: LinhaConferencia[];
+  total_informado: string | null; // só em caixa fechado
+  diferenca: string | null; // soma das diferenças das formas informadas (só em caixa fechado)
+  conferencia_completa: boolean; // false em caixas antigos, conferidos só pelo dinheiro
 }
 
 export interface CaixaComResumo extends CaixaSessao {
@@ -104,12 +121,21 @@ export interface DetalheCaixa {
   vendas: Venda[];
 }
 
-export interface ResultadoFechamento {
-  sessao: CaixaSessao;
-  diferenca: string; // positivo = sobrando, negativo = faltando
+/** Valores conferidos no fechamento */
+export interface ValoresFechamento {
+  dinheiro: number; // contado na gaveta
+  pix: number; // extrato do Pix
+  debito: number; // relatório da maquininha
+  credito: number;
 }
 
-export type FormaPagamento = 'dinheiro' | 'pix' | 'debito' | 'credito';
+export interface ResultadoFechamento {
+  sessao: CaixaComResumo;
+  diferenca: string; // total: positivo = sobrando, negativo = faltando
+}
+
+/** 'prazo' = venda à prazo: o cliente paga depois, não entra no caixa do dia */
+export type FormaPagamento = 'dinheiro' | 'pix' | 'debito' | 'credito' | 'prazo';
 
 // Item do carrinho: existe só no Angular, até a venda ser finalizada.
 export interface ItemCarrinho {

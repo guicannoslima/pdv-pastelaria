@@ -108,7 +108,7 @@ ser enviado no cabeçalho `Authorization: Token <chave>`.
 | GET    | `/api/produtos/`      | Lista produtos ativos (`?busca=` filtra)         |
 | GET    | `/api/caixa/`         | Caixa aberto e último caixa fechado              |
 | POST   | `/api/caixa/abrir/`   | Abre o caixa (`valor_abertura`)                  |
-| POST   | `/api/caixa/fechar/`  | Fecha o caixa (`valor_informado`)                |
+| POST   | `/api/caixa/fechar/`  | Fecha o caixa conferindo cada forma: `valor_informado` (dinheiro na gaveta), `valor_pix`, `valor_debito`, `valor_credito` |
 | GET    | `/api/caixa/movimentos/` | Sangrias/reforços do caixa aberto e o dinheiro esperado na gaveta |
 | POST   | `/api/caixa/movimentos/` | Registra sangria ou reforço (`tipo`, `valor`, `descricao`) |
 | POST   | `/api/caixa/movimentos/<id>/desfazer/` | Desfaz uma sangria/reforço (só no caixa aberto) |
@@ -116,7 +116,7 @@ ser enviado no cabeçalho `Authorization: Token <chave>`.
 | GET    | `/api/caixas/<id>/`   | Um caixa: resumo, sangrias/reforços e vendas     |
 | POST   | `/api/vendas/<id>/cancelar/` | Cancela uma venda do caixa aberto e devolve o estoque |
 | GET    | `/api/vendas/do-dia/?data=AAAA-MM-DD` | Vendas de um dia qualquer (de qualquer caixa) |
-| POST   | `/api/vendas/`        | Registra uma venda (`forma_pagamento`, `itens`)  |
+| POST   | `/api/vendas/`        | Registra uma venda (`forma_pagamento`, `itens`, `cliente_id`). `prazo` = venda à prazo: exige cliente e não entra no caixa do dia |
 | GET    | `/api/vendas/do-dia/` | Vendas do caixa aberto e o total                 |
 
 ## Dados fictícios para testar

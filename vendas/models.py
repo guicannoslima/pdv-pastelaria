@@ -14,18 +14,36 @@ class CaixaSessao(models.Model):
     usuario = models.ForeignKey(User, on_delete=models.PROTECT)
     valor_abertura = models.DecimalField(max_digits=10, decimal_places=2)
     data_abertura = models.DateTimeField(auto_now_add=True)
+    # Valores informados no fechamento. valor_fechamento é o dinheiro contado na gaveta;
+    # os outros vêm do extrato do Pix e do relatório da maquininha. Ficam vazios
+    # em caixas fechados antes da conferência por forma de pagamento existir.
     valor_fechamento = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    informado_pix = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    informado_debito = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    informado_credito = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
     data_fechamento = models.DateTimeField(blank=True, null=True)
     status = models.CharField(max_length=7, choices=STATUS_CHOICES, default='aberto')
+
+    def informado(self, forma):
+        """Valor informado no fechamento para a forma de pagamento (None se não foi informado)."""
+        return {
+            'dinheiro': self.valor_fechamento,
+            'pix': self.informado_pix,
+            'debito': self.informado_debito,
+            'credito': self.informado_credito,
+        }[forma]
 
     def resumo(self):
         """
         Números do caixa para conferência. Vendas canceladas e movimentos
         desfeitos não entram na conta.
 
-        dinheiro_esperado = abertura + vendas em dinheiro + reforços - sangrias
-        diferenca         = contado no fechamento - esperado (só em caixa fechado;
-                            positivo = sobrou, negativo = faltou)
+        Esperado de cada forma de pagamento:
+          dinheiro = abertura + vendas em dinheiro + reforços - sangrias (o que deve ter na gaveta)
+          pix, débito, crédito = o que foi vendido em cada um
+        No caixa fechado, cada forma tem o valor informado e a diferença
+        (positivo = sobrou, negativo = faltou). A diferença total soma só as
+        formas que foram informadas: caixas antigos só têm o dinheiro.
         """
         zero = Decimal('0')
         finalizadas = self.vendas.filter(status='finalizada')
@@ -38,19 +56,43 @@ class CaixaSessao(models.Model):
         sangrias = movimentos.filter(tipo='sangria').aggregate(t=models.Sum('valor'))['t'] or zero
 
         esperado = self.valor_abertura + por_forma['dinheiro'] + reforcos - sangrias
-        diferenca = None
-        if self.status == 'fechado' and self.valor_fechamento is not None:
-            diferenca = self.valor_fechamento - esperado
+
+        fechado = self.status == 'fechado'
+        conferencia = []
+        for forma, nome in Venda.FORMA_PAGAMENTO_CHOICES:
+            if forma not in Venda.FORMAS_DO_CAIXA:
+                continue  # venda à prazo não entra na conferência
+            esperado_forma = esperado if forma == 'dinheiro' else por_forma[forma]
+            informado = self.informado(forma) if fechado else None
+            conferencia.append({
+                'forma': forma,
+                'nome': nome,
+                'esperado': esperado_forma,
+                'informado': informado,
+                'diferenca': None if informado is None else informado - esperado_forma,
+            })
+
+        conferidas = [linha for linha in conferencia if linha['informado'] is not None]
+        diferenca = sum((linha['diferenca'] for linha in conferidas), zero) if conferidas else None
 
         return {
             'quantidade_vendas': finalizadas.count(),
             'vendas_canceladas': self.vendas.filter(status='cancelada').count(),
-            'total_vendas': sum(por_forma.values(), zero),
+            'total_vendas': sum(por_forma.values(), zero),  # inclui as vendas à prazo
             'vendas_por_forma': por_forma,
+            # Vendidas à prazo: o cliente paga depois, então ficam fora do caixa do dia
+            'vendas_a_prazo': por_forma['prazo'],
             'reforcos': reforcos,
             'sangrias': sangrias,
             'dinheiro_esperado': esperado,
+            # Tudo o que o caixa deve ter: gaveta + Pix + débito + crédito (venda à prazo fica de fora)
+            'total_esperado': esperado + por_forma['pix'] + por_forma['debito'] + por_forma['credito'],
+            'conferencia': conferencia,
+            # Só existem em caixa fechado: soma das formas que foram informadas
+            'total_informado': sum((linha['informado'] for linha in conferidas), zero) if conferidas else None,
             'diferenca': diferenca,
+            # False em caixas antigos, conferidos só pelo dinheiro
+            'conferencia_completa': fechado and len(conferidas) == len(conferencia),
         }
 
     def dinheiro_esperado(self):
@@ -67,17 +109,24 @@ class CaixaSessao(models.Model):
             disponivel_texto = f'{disponivel:.2f}'.replace('.', ',')
             raise ValueError(f'{mensagem} Dinheiro na gaveta: R$ {disponivel_texto}')
 
-    def fechar_caixa(self, valor_informado):
+    def fechar_caixa(self, valor_informado, pix=None, debito=None, credito=None):
+        """
+        Fecha o caixa com os valores conferidos: dinheiro contado na gaveta
+        (valor_informado) e, de preferência, Pix, débito e crédito.
+        Devolve a diferença total (positivo = sobrou, negativo = faltou).
+        """
         with transaction.atomic():
             if self.status == 'fechado':
                 raise ValueError('O caixa já está fechado.')
 
-            diferenca = valor_informado - self.dinheiro_esperado()
-
             self.valor_fechamento = valor_informado
+            self.informado_pix = pix
+            self.informado_debito = debito
+            self.informado_credito = credito
             self.data_fechamento = timezone.now()
             self.status = 'fechado'
             self.save()
+            diferenca = self.resumo()['diferenca']
 
         return diferenca
 
@@ -103,7 +152,12 @@ class Venda(models.Model):
         ('pix', 'Pix'),
         ('debito', 'Cartão de Débito'),
         ('credito', 'Cartão de Crédito'),
+        ('prazo', 'Venda à prazo'),  # o cliente paga depois: não entra no caixa do dia
     ]
+
+    # Formas que entram no caixa do dia e são conferidas no fechamento.
+    # "prazo" fica de fora: o dinheiro só entra quando o cliente pagar.
+    FORMAS_DO_CAIXA = ['dinheiro', 'pix', 'debito', 'credito']
 
     caixa_sessao = models.ForeignKey(CaixaSessao, on_delete=models.PROTECT, related_name='vendas')
     # Opcional: a venda pode ou não ter cliente. Se o cliente for excluído,

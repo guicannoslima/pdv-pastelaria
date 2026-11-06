@@ -2,6 +2,26 @@
   display: block;
 }
 
+h4 {
+  margin: 16px 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+h4:first-child {
+  margin-top: 0;
+}
+
+.dica {
+  margin: 6px 0 0;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+/* ----- Contas (gaveta e outras formas): rótulo à esquerda, valor à direita ----- */
 .conta {
   width: 100%;
   border-collapse: collapse;
@@ -27,12 +47,70 @@
 
 .esperado th,
 .esperado td {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: bold;
   color: var(--texto);
   border-bottom: 2px solid var(--texto);
 }
 
+/* ----- Conferência do fechamento: esperado x informado x diferença ----- */
+.conferencia {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.conferencia th,
+.conferencia td {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--linha);
+  white-space: nowrap;
+}
+
+.conferencia tbody th {
+  text-align: left;
+  font-weight: normal;
+  color: var(--texto-suave);
+}
+
+.conferencia .numero {
+  text-align: right;
+  font-weight: 600;
+}
+
+.conferencia thead th {
+  text-align: left;
+}
+
+.conferencia thead th.numero {
+  text-align: right;
+}
+
+.conferencia tfoot th,
+.conferencia tfoot td {
+  font-weight: bold;
+  text-align: right;
+  color: var(--texto);
+  border-top: 2px solid var(--texto);
+  border-bottom: none;
+}
+
+.conferencia tfoot th {
+  text-align: left;
+}
+
+.texto-sobra {
+  color: var(--ambar) !important;
+}
+
+.texto-falta {
+  color: var(--vermelho) !important;
+}
+
+.texto-certo {
+  color: var(--verde) !important;
+}
+
+/* ----- Resultado final ----- */
 .resultado {
   margin: 12px 0 0;
   padding: 10px 14px;

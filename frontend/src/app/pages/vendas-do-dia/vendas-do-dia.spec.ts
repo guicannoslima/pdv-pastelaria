@@ -46,8 +46,8 @@ describe('VendasDoDia', () => {
     const tela: any = fixture.componentInstance;
 
     expect(tela.porFormaPagamento()).toEqual([
-      { nome: 'Pix', valor: 24 },
-      { nome: 'Dinheiro', valor: 16 },
+      { nome: 'Pix', valor: 24, foraDoCaixa: false },
+      { nome: 'Dinheiro', valor: 16, foraDoCaixa: false },
     ]);
     expect(tela.resumoItens(tela.vendas()[0])).toBe('2x Pastel de carne');
     expect(fixture.nativeElement.textContent.replace(/\s/g, ' ')).toContain('R$ 40,00');
@@ -99,7 +99,7 @@ describe('VendasDoDia', () => {
     await fixture.whenStable();
 
     expect(tela.total()).toBe(8);
-    expect(tela.porFormaPagamento()).toEqual([{ nome: 'Dinheiro', valor: 8 }]);
+    expect(tela.porFormaPagamento()).toEqual([{ nome: 'Dinheiro', valor: 8, foraDoCaixa: false }]);
     const elemento: HTMLElement = fixture.nativeElement;
     expect(elemento.querySelectorAll('tr.cancelada').length).toBe(1);
     expect(elemento.textContent).toContain('Venda nº 1 cancelada');

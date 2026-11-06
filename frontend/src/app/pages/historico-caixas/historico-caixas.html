@@ -36,8 +36,8 @@
             <th>Fechamento</th>
             <th>Operador</th>
             <th class="valor">Vendas</th>
-            <th class="valor">Deve ter na gaveta</th>
-            <th class="valor">Contado</th>
+            <th class="valor">Total esperado</th>
+            <th class="valor">Total informado</th>
             <th class="valor">Diferença</th>
             <th></th>
           </tr>
@@ -56,8 +56,14 @@
                 {{ c.resumo.total_vendas | currency: 'BRL' }}
                 <small>{{ c.resumo.quantidade_vendas }} venda(s)</small>
               </td>
-              <td class="valor">{{ c.resumo.dinheiro_esperado | currency: 'BRL' }}</td>
-              <td class="valor">{{ c.valor_fechamento !== null ? (c.valor_fechamento | currency: 'BRL') : '—' }}</td>
+              <!-- Caixas antigos só conferiram o dinheiro: mostra só a gaveta, para comparar igual com igual -->
+              <td class="valor">{{ esperado(c) | currency: 'BRL' }}</td>
+              <td class="valor">
+                {{ c.resumo.total_informado !== null ? (c.resumo.total_informado | currency: 'BRL') : '—' }}
+                @if (c.status === 'fechado' && !c.resumo.conferencia_completa) {
+                  <small title="Fechado antes da conferência por forma de pagamento">só dinheiro</small>
+                }
+              </td>
               <td class="valor">
                 @if (c.resumo.diferenca === null) {
                   —

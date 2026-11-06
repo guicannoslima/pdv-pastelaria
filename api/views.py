@@ -198,8 +198,11 @@ def fechar_caixa(request):
     dados = FecharCaixaSerializer(data=request.data)
     dados.is_valid(raise_exception=True)
 
-    diferenca = sessao.fechar_caixa(dados.validated_data['valor_informado'])
-    return Response({'sessao': CaixaSessaoSerializer(sessao).data, 'diferenca': diferenca})
+    valores = dados.validated_data
+    diferenca = sessao.fechar_caixa(valores['valor_informado'], pix=valores['valor_pix'],
+                                    debito=valores['valor_debito'], credito=valores['valor_credito'])
+    # Devolve o caixa com o resumo, para a tela mostrar a conferência forma por forma
+    return Response({'sessao': CaixaComResumoSerializer(sessao).data, 'diferenca': diferenca})
 
 
 # ---------- Vendas ----------

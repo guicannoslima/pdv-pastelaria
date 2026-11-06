@@ -18,6 +18,13 @@ const detalhe = {
       quantidade_vendas: 1, vendas_canceladas: 1, total_vendas: '20.00',
       vendas_por_forma: { dinheiro: '20.00', pix: '0.00', debito: '0.00', credito: '0.00' },
       reforcos: '0.00', sangrias: '20.00', dinheiro_esperado: '100.00', diferenca: '-5.00',
+      total_esperado: '100.00', total_informado: '95.00', conferencia_completa: true,
+      conferencia: [
+        { forma: 'dinheiro', nome: 'Dinheiro', esperado: '100.00', informado: '95.00', diferenca: '-5.00' },
+        { forma: 'pix', nome: 'Pix', esperado: '0.00', informado: '0.00', diferenca: '0.00' },
+        { forma: 'debito', nome: 'Cartão de Débito', esperado: '0.00', informado: '0.00', diferenca: '0.00' },
+        { forma: 'credito', nome: 'Cartão de Crédito', esperado: '0.00', informado: '0.00', diferenca: '0.00' },
+      ],
     },
   },
   movimentos: [{ id: 1, tipo: 'sangria', tipo_display: 'Sangria', valor: '20.00', descricao: 'Banco',
@@ -62,7 +69,7 @@ describe('DetalheCaixa', () => {
     const texto = tela.textContent!.replace(/\s/g, ' ');
     expect(texto).toContain('Caixa nº 3');
     expect(texto).toContain('Faltou R$ 5,00');
-    expect(texto).toContain('Contado no fechamento');
+    expect(texto).toContain('Dinheiro (gaveta)');
     expect(texto).toContain('Banco');
     expect(texto).toContain('1 cancelada(s)');
     expect(tela.querySelectorAll('tr.desfeito').length).toBe(1);

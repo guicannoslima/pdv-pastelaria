@@ -1,4 +1,6 @@
-<table class="conta" aria-label="Conferência do dinheiro da gaveta">
+<!-- ===== 1. Gaveta: só o dinheiro ===== -->
+<h4>Gaveta (dinheiro)</h4>
+<table class="conta" aria-label="Conta do dinheiro da gaveta">
   <tbody>
     <tr>
       <th scope="row">Abertura</th>
@@ -20,20 +22,76 @@
       <th scope="row">= Deve ter na gaveta</th>
       <td>{{ resumo().dinheiro_esperado | currency: 'BRL' }}</td>
     </tr>
-    @if (sessao().status === 'fechado') {
-      <tr>
-        <th scope="row">Contado no fechamento</th>
-        <td>{{ sessao().valor_fechamento | currency: 'BRL' }}</td>
-      </tr>
-    }
   </tbody>
 </table>
 
+@if (sessao().status === 'aberto') {
+  <!-- ===== 2a. Caixa aberto: o que entrou nas outras formas e o total do caixa ===== -->
+  <h4>Outras formas de pagamento</h4>
+  <table class="conta" aria-label="Vendas nas outras formas de pagamento">
+    <tbody>
+      @for (linha of outrasFormas(); track linha.forma) {
+        <tr>
+          <th scope="row">+ {{ linha.nome }}</th>
+          <td>{{ linha.esperado | currency: 'BRL' }}</td>
+        </tr>
+      }
+      <tr class="esperado">
+        <th scope="row">= Total do caixa</th>
+        <td>{{ resumo().total_esperado | currency: 'BRL' }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="dica">Total do caixa = o que deve ter na gaveta + Pix + débito + crédito.</p>
+} @else {
+  <!-- ===== 2b. Caixa fechado: esperado x informado em cada forma ===== -->
+  <h4>Conferência do fechamento</h4>
+  <table class="conferencia" aria-label="Conferência por forma de pagamento">
+    <thead>
+      <tr>
+        <th>Forma</th>
+        <th class="numero">Esperado</th>
+        <th class="numero">Informado</th>
+        <th class="numero">Diferença</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (linha of resumo().conferencia; track linha.forma) {
+        <tr>
+          <th scope="row">{{ linha.forma === 'dinheiro' ? 'Dinheiro (gaveta)' : linha.nome }}</th>
+          <td class="numero">{{ linha.esperado | currency: 'BRL' }}</td>
+          <td class="numero">{{ linha.informado !== null ? (linha.informado | currency: 'BRL') : '—' }}</td>
+          <td class="numero" [class]="classe(linha.diferenca)">{{ textoDiferenca(linha.diferenca) }}</td>
+        </tr>
+      }
+    </tbody>
+    @if (resumo().conferencia_completa) {
+      <tfoot>
+        <tr>
+          <th scope="row">Total do caixa</th>
+          <td class="numero">{{ resumo().total_esperado | currency: 'BRL' }}</td>
+          <td class="numero">{{ resumo().total_informado | currency: 'BRL' }}</td>
+          <td class="numero" [class]="classe(resumo().diferenca)">{{ textoDiferenca(resumo().diferenca) }}</td>
+        </tr>
+      </tfoot>
+    }
+  </table>
+  @if (!resumo().conferencia_completa) {
+    <p class="dica">Caixa fechado antes da conferência por forma de pagamento: só o dinheiro foi conferido.</p>
+  }
+}
+
+@if (aPrazo() > 0) {
+  <p class="dica">
+    + {{ aPrazo() | currency: 'BRL' }} em vendas à prazo, que não entram no caixa (o cliente paga depois).
+  </p>
+}
+
 @if (diferenca() !== null) {
   @if (diferenca()! > 0) {
-    <p class="resultado sobra">Sobrou {{ diferenca() | currency: 'BRL' }}</p>
+    <p class="resultado sobra">Sobrou {{ diferenca() | currency: 'BRL' }} no total</p>
   } @else if (diferenca()! < 0) {
-    <p class="resultado falta">Faltou {{ -diferenca()! | currency: 'BRL' }}</p>
+    <p class="resultado falta">Faltou {{ -diferenca()! | currency: 'BRL' }} no total</p>
   } @else {
     <p class="resultado certo">Caixa conferido, sem diferença</p>
   }

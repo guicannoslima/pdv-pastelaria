@@ -15,6 +15,13 @@ const resumo = {
   quantidade_vendas: 2, vendas_canceladas: 0, total_vendas: '50.00',
   vendas_por_forma: { dinheiro: '30.00', pix: '20.00', debito: '0.00', credito: '0.00' },
   reforcos: '20.00', sangrias: '30.00', dinheiro_esperado: '120.00', diferenca: null,
+    conferencia: [
+      { forma: 'dinheiro', nome: 'Dinheiro', esperado: '120.00', informado: null, diferenca: null },
+      { forma: 'pix', nome: 'Pix', esperado: '20.00', informado: null, diferenca: null },
+      { forma: 'debito', nome: 'Cartão de Débito', esperado: '0.00', informado: null, diferenca: null },
+      { forma: 'credito', nome: 'Cartão de Crédito', esperado: '0.00', informado: null, diferenca: null },
+    ],
+    total_esperado: '140.00', total_informado: null, conferencia_completa: false,
 };
 
 const sessao = {

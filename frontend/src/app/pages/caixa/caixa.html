@@ -120,6 +120,16 @@
 
       <p class="total">Total: {{ total() | currency: 'BRL' }}</p>
 
+      @if (formaPagamento() === 'prazo') {
+        <p class="aviso-prazo">
+          @if (faltaClienteAPrazo()) {
+            Venda à prazo: escolha o cliente acima para poder finalizar.
+          } @else {
+            Venda à prazo para <strong>{{ clienteVenda()!.nome }}</strong>: não entra no caixa do dia.
+          }
+        </p>
+      }
+
       <div class="linha">
         <select name="formaPagamento" [(ngModel)]="formaPagamento">
           @for (forma of formasPagamento; track forma.valor) {
@@ -127,7 +137,7 @@
           }
         </select>
         <button type="button" class="botao-principal" (click)="finalizarVenda()"
-                [disabled]="!carrinho().length || enviando()">
+                [disabled]="!carrinho().length || enviando() || faltaClienteAPrazo()">
           {{ enviando() ? 'Finalizando...' : 'Finalizar venda' }}
         </button>
         <button type="button" (click)="limparCarrinho()" [disabled]="!carrinho().length">Limpar carrinho</button>

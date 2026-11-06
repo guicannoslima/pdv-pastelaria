@@ -9,6 +9,7 @@ import { Pdv, mensagemDeErro, resumoItens } from '../../services/pdv';
 
 const NOMES_FORMA: Record<FormaPagamento, string> = {
   dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Cartão de Débito', credito: 'Cartão de Crédito',
+  prazo: 'Venda à prazo',
 };
 
 /** /controle-caixa/:id — tudo sobre um caixa: conferência, vendas por forma, sangrias, reforços e vendas. */
@@ -28,13 +29,14 @@ export class DetalheCaixa implements OnInit {
   protected readonly erro = signal<string | null>(null);
   protected readonly detalhe = signal<Detalhe | null>(null);
 
-  /** Vendas por forma de pagamento, na ordem Dinheiro, Pix, Débito, Crédito */
+  /** Vendas por forma de pagamento, na ordem Dinheiro, Pix, Débito, Crédito, à prazo */
   protected readonly porForma = computed(() => {
     const resumo = this.detalhe()?.sessao.resumo;
     if (!resumo) return [];
     return (Object.keys(NOMES_FORMA) as FormaPagamento[]).map((forma) => ({
       nome: NOMES_FORMA[forma],
-      valor: resumo.vendas_por_forma[forma],
+      valor: resumo.vendas_por_forma[forma] ?? '0',
+      foraDoCaixa: forma === 'prazo',
     }));
   });
 

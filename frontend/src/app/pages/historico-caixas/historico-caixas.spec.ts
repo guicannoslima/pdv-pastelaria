@@ -18,6 +18,8 @@ function caixa(id: number, status: string, contado: string | null, esperado: str
       quantidade_vendas: 3, vendas_canceladas: 0, total_vendas: '90.00',
       vendas_por_forma: { dinheiro: '50.00', pix: '40.00', debito: '0.00', credito: '0.00' },
       reforcos: '0.00', sangrias: '0.00', dinheiro_esperado: esperado, diferenca,
+      // Nos testes, esperado/informado já são os totais de todas as formas
+      total_esperado: esperado, total_informado: contado, conferencia: [], conferencia_completa: contado !== null,
     },
   };
 }

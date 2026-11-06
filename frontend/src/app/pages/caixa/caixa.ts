@@ -26,6 +26,7 @@ export class Caixa implements OnInit {
     { valor: 'pix', nome: 'Pix' },
     { valor: 'debito', nome: 'Cartão de Débito' },
     { valor: 'credito', nome: 'Cartão de Crédito' },
+    { valor: 'prazo', nome: 'Venda à prazo' }, // o cliente paga depois
   ];
 
   // ----- Estado da tela -----
@@ -53,6 +54,9 @@ export class Caixa implements OnInit {
   protected readonly buscaCliente = signal('');
   protected readonly resultadosCliente = signal<Cliente[]>([]);
   protected readonly buscouCliente = signal(false);
+
+  /** Venda à prazo precisa de cliente (é quem vai pagar depois) */
+  protected readonly faltaClienteAPrazo = computed(() => this.formaPagamento() === 'prazo' && !this.clienteVenda());
 
   /** computed: recalcula o total sozinho sempre que o carrinho muda. */
   protected readonly total = computed(() =>
@@ -184,7 +188,8 @@ export class Caixa implements OnInit {
   }
 
   finalizarVenda(): void {
-    if (!this.carrinho().length || !confirm('Tem certeza que deseja finalizar a venda?')) return;
+    if (!this.carrinho().length || this.faltaClienteAPrazo()) return;
+    if (!confirm('Tem certeza que deseja finalizar a venda?')) return;
 
     this.limparMensagens();
     this.enviando.set(true);

@@ -258,11 +258,14 @@ class Command(BaseCommand):
                 self.movimento(caixa, 'sangria', '80.00', 'Depósito no banco', abertura + timedelta(hours=3))
 
             if dias_atras > 0:
-                # Fecha com uma pequena diferença às vezes (sobra ou falta), para testar o relatório
+                # Fecha com uma pequena diferença às vezes (sobra ou falta) no dinheiro, para testar
+                # o relatório. Pix e cartões são informados certinhos, como viriam do extrato/maquininha.
                 caixa.refresh_from_db()
-                esperado = caixa.dinheiro_esperado()
+                resumo = caixa.resumo()
+                por_forma = resumo['vendas_por_forma']
                 diferenca = Decimal(self.sorteio.choice(['0', '0', '0', '2.00', '-1.50', '-5.00']))
-                caixa.fechar_caixa(esperado + diferenca)
+                caixa.fechar_caixa(resumo['dinheiro_esperado'] + diferenca, pix=por_forma['pix'],
+                                   debito=por_forma['debito'], credito=por_forma['credito'])
                 # 24h UTC = 21h em Brasília
                 CaixaSessao.objects.filter(pk=caixa.pk).update(data_fechamento=dia + timedelta(hours=24))
 
